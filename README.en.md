@@ -9,6 +9,20 @@
 
 **Midnight Slide** is an open-source drift sandbox for one or two players. Drive through a neon city, practice donuts in the drift park and chain slides along the waterfront. The game generates its meshes, textures and audio in the browser. The in-game interface is in Russian.
 
+## World Tour 3.1
+
+Use the arrow keys or the buttons beside the car name to select one of nine stylized cars. The garage includes the Nissan Skyline GT-R R34, Silvia S15, GT-R R35, Toyota Supra A80, Mark II JZX100, Mazda RX-7 FD3S with a VeilSide Fortune-inspired body kit, Bay 09 RS, BMW M8 and Mercedes-Benz AMG GT.
+
+Open **«Тюнинг»** to change power, tires, wing, rims, stripes, paint and horn. Use **▶** to preview a horn. Each car remembers its settings. Press **H** on the road to honk. Your friend hears the signal when nearby.
+
+Choose the neon city, snowy mountain pass, sunny coast or red canyon. **Tab** opens a live map while you drive. Press **Tab** again or **Esc** to close it. The minimap shows both drivers and highlights the next race gate.
+
+Press **G** to race the clock. In a two-player session, the host selects the map. Either player can press **G** and choose **«Вызвать друга»**. The second player presses **G** to accept. Wait for the shared countdown and pass through the gates in order. **R** returns to the previous gate. The timer runs while menus are open. Wait at the finish to compare times or offer a rematch.
+
+Both players and the LAN server need version 3.1. Replace the whole LAN package when upgrading.
+
+[Map and tuning screenshots](README.md#world-tour-31)
+
 ## First drive
 
 [Play online](https://hachir0.github.io/midnight-slide/) or open the downloaded HTML in a WebGL 2 browser such as Chrome or Edge. Solo runs work offline. Select **«Выехать»**, press **Tab**, then pick **«Дрифт-парк»**.
@@ -21,16 +35,19 @@ Hold **W** for two seconds, turn left or right, and tap the handbrake for half a
 | --- | --- |
 | WASD or arrow keys | Drive, steer, brake and reverse |
 | Space | Handbrake |
-| Tab | Map, seven fast travel points and «К другу» to meet a friend |
-| C / R | Cycle three cameras / restart at the selected point |
-| Esc or P | Pause, steering assist, graphics and music |
+| H | Honk or preview the selected horn in the garage |
+| Tab | Live map, fast travel and «К другу» to meet a friend |
+| C / R | Cycle cameras / reset at the selected point or last gate |
+| Mouse drag / wheel / V | Look around / zoom / reset camera |
+| G | Race menu or accept a challenge |
+| Esc or P | Pause, steering assist, graphics, volume and music |
 | M / F | Sound / fullscreen |
 
 ## Two players
 
 1. Open the same game version and choose **«С другом»**. Both players select **«Интернет»** for internet play or **«Локальная сеть»** on the same local network.
 2. The host chooses **«Создать заезд»** and sends the invitation privately. The guest chooses **«Ввести код»**, pastes it, selects **«Создать ответ»** and sends back the reply.
-3. The host pastes the reply and clicks **«Подключиться»**. Both players select **«Выехать в город»**.
+3. The host pastes the reply and clicks **«Подключиться»**. Both players select **«Выехать»**.
 
 Internet mode uses Cloudflare STUN to discover connection candidates. WebRTC connects the players directly. There is no TURN fallback. Invites may include IP addresses. Keep them private.
 

@@ -213,6 +213,7 @@ function frontage(x, z, a, c, theme) {
   local = id;
 }
 function district(x, z) {
+  if (worldId) return locationsData[worldId].name;
   return abs(x) < 111 && abs(z) < 111
     ? "Дрифт-парк"
     : max(abs(x), abs(z)) > 485

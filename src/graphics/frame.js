@@ -29,12 +29,13 @@ function vehiclePose(p) {
   bodyMat = mat(baseMat, mat(tr(0, 0.378, 0), mat(rx(p.pitch), mat(rz(p.roll), tr(0, -0.378, 0)))));
   wheels = [];
   carLights = [];
+  const family = p === car ? modelId : floor((p.style || 0) / 27);
   for (let s of [-1, 1]) {
     for (let z of axles) {
       let m = mat(
         baseMat,
         mat(
-          tr(s * (z < 0 ? 0.884 : 0.905), hub, z),
+          tr(s * ((z < 0 ? 0.884 : 0.905) + (jdm[family]?.track || 0)), hub, z),
           mat(ry(z < 0 ? -p.turn : 0), rx(z < 0 ? p.spin : p.rear)),
         ),
       );
@@ -43,14 +44,25 @@ function vehiclePose(p) {
     }
     for (let i = 0; i < 2; i++)
       carLights.push([
-        ...transform(bodyMat, [s * (0.49 + i * 0.268), 0.79, 2.439]),
+        ...transform(bodyMat, [
+          s * (0.49 + i * 0.268),
+          jdm[family]?.lights ?? [0.79, 0.815, 0, 0, 0.76][family],
+          2.439,
+        ]),
         1,
         0.015,
         0.04,
-        1.13 + p.brake * 0.48,
-        0.86 + p.brake * 0.45,
+        (family ? 0.84 : 1.13) + p.brake * 0.48,
+        (family ? 0.51 : 0.86) + p.brake * 0.45,
       ]);
-    carLights.push([...transform(bodyMat, [s * 0.684, 0.65, -2.46]), 0.47, 0.84, 1, 1.91, 1.3]);
+    carLights.push([
+      ...transform(bodyMat, [s * 0.684, 0.65, -2.46]),
+      0.47,
+      0.84,
+      1,
+      family ? 1.19 : 1.91,
+      family ? 0.74 : 1.3,
+    ]);
   }
 }
 function transforms() {
@@ -119,11 +131,11 @@ function effects(dt) {
         s.x,
         s.y,
         s.z,
-        0.73 + 0.22 * exp(-a * 11),
-        0.75 - 0.25 * exp(-a * 9),
-        0.88 - 0.33 * exp(-a * 9),
+        (worldId === 1 ? 0.93 : 0.73) + 0.22 * exp(-a * 11),
+        (worldId === 1 ? 0.97 : 0.75) - 0.25 * exp(-a * 9),
+        (worldId === 1 ? 1 : 0.88) - 0.33 * exp(-a * 9),
         1.22 + 3.28 * a,
-        s.f * 0.84 * (1 - a) ** 1.58,
+        s.f * (worldId === 1 ? 1.26 : 0.84) * (1 - a) ** 1.58,
       ]);
   }
   smoke = smoke.filter((s) => s.life < 1.53);
@@ -133,12 +145,13 @@ function worldPass(cam, b, mirror) {
   gl.clear(gl.DEPTH_BUFFER_BIT);
   drawSky(cam);
   setWorld(cam, co(paints[paintIndex]));
-  draw(city);
+  if (!worldId) draw(city);
   if (!mirror) {
     floorShader.cam(cam);
+    floorShader.f("climate", worldId);
     floorShader.tex("mirrorMap", 0, reflectRT.t);
     floorShader.tex("noiseMap", 1, noise);
-    floorShader.tex("road", 2, road);
+    floorShader.tex("road", 2, landscape ? landscape.texture : road);
     floorShader.tex("street", 3, street);
     floorShader.v("buddy", otherCar ? [otherCar.x, otherCar.yaw, otherCar.z] : [3000, 0, 3000]);
     floorShader.v("car", [car.x, 0, car.z]);
@@ -152,15 +165,22 @@ function worldPass(cam, b, mirror) {
       gl.depthMask(true);
     }
   }
-  blocksPass(cam);
-  draw(track);
+  if (worldId) drawLandscape(cam);
+  else {
+    blocksPass(cam);
+    draw(track);
+  }
+  drawGates();
   for (let m of coneMatrices) draw(coneMesh, m);
   draw(carMesh, bodyMat);
   for (let m of wheels) draw(wheelMesh, m);
   drawPeer();
-  points(cam, cityLights, true, b.h);
+  if (!worldId) points(cam, cityLights, true, b.h);
   points(cam, carLights, true, b.h);
-  if (!mirror) points(cam, smokeData, false, b.h);
+  if (!mirror) {
+    points(cam, smokeData, false, b.h);
+    snowfall(cam, b.h);
+  }
 }
 function render() {
   let p = car,
@@ -170,7 +190,7 @@ function render() {
     ang = orbit + 0.736 + 0.083 * sin(time * 0.214),
     distance = land ? 7.39 : 7.8,
     menuY = land ? 1.45 : 1.75;
-  let view = camMode == 2 ? p.yaw : camYaw,
+  let view = (camMode == 2 ? p.yaw : camYaw) + lookYaw,
     rideDist = camMode == 1 ? 10 : camMode == 2 ? -0.72 : 6.96;
   let height = camMode == 1 ? 4.7 : camMode == 2 ? 1.241 : 2.61;
   let dist = rideDist + min(1, p.speed * 0.028) * (camMode == 2 ? 0 : 1);
@@ -178,12 +198,17 @@ function render() {
     height += p.pan * 1.35;
     dist += p.pan * 1.02;
   }
+  const lift = lookPitch;
+  if (camMode !== 2) {
+    height = max(0.64, height * viewZoom + dist * viewZoom * tan(lift));
+    dist *= viewZoom;
+  }
   let raising = 0;
   if (camMode !== 2 && menu < 1) {
     let x = p.x - sin(view) * dist,
       z = p.z + cos(view) * dist;
     for (let [a, b, r] of islands)
-      raising = max(raising, 2.4 * clamp((r + 5.6 - hypot(a - x, b - z)) * 0.22));
+      if (r > 1) raising = max(raising, 2.4 * clamp((r + 5.6 - hypot(a - x, b - z)) * 0.22));
     raising = max(raising, 2.8 * clamp(max(abs(x) - 525, abs(z) - 525) * 0.21));
   }
   if (camMode !== 2 && menu < 1) {
@@ -199,10 +224,10 @@ function render() {
   raised = mix(raised, raising, 0.17);
   height += raised;
   let v = wrap(ang + view) * menu - view;
-  let radius = mix(dist, distance, menu);
+  let radius = mix(dist, distance * previewZoom, menu);
   let eye = [
     p.x + sin(v) * radius + kick * (random() - 0.5) * 0.24,
-    mix(height, menuY, menu) + kick * (random() - 0.5) * 0.24,
+    mix(height, max(0.6, menuY + previewLift), menu) + kick * (random() - 0.5) * 0.24,
     p.z + cos(v) * radius,
   ];
   if (camMode !== 2) {
@@ -212,14 +237,27 @@ function render() {
   let pitch = mix(
     (camMode == 2 ? 0.076 : camMode == 1 ? 0.314 + p.pan * 0.085 : 0.159 + p.pan * 0.121) +
       atan2(raised, max(dist, 4)) * 0.82,
-    land ? 0.063 : 0.133,
+    (land ? 0.063 : 0.133) + atan2(previewLift, distance * previewZoom),
     menu,
   );
+  pitch +=
+    (1 - menu) *
+    (camMode === 2
+      ? lift
+      : atan2(height - raised - 0.95, max(0.1, dist)) -
+        atan2(
+          (camMode == 1 ? 4.7 : 2.61) + p.pan * 1.35 - 0.95,
+          rideDist + min(1, p.speed * 0.028) + p.pan * 1.02,
+        ));
+  if (camMode === 2 && !menu) {
+    eye[0] = p.x + sin(p.yaw) * 0.72;
+    eye[2] = p.z - cos(p.yaw) * 0.72;
+  }
   let dir = [-sin(v), -tan(pitch), -cos(v)],
-    shift = menu * (land ? 0.352 : 0);
+    shift = menu * (land ? (tuning ? 0.39 : 0.352) : 0);
   let fovy = mix(
-    (camMode == 2 ? 68 : camMode == 1 ? 61 : 56) * D +
-      min(1, p.speed / 32) * 0.116 +
+    (camMode == 2 ? 68 * clamp(viewZoom, 0.72, 1.35) : camMode == 1 ? 61 : 56) * D +
+      min(1, p.speed / 58) * 0.245 +
       (ar < 1 ? 0.29 : 0),
     2 * Math.atan((land ? 0.691 : 0.519) / ar),
     menu,
@@ -227,7 +265,7 @@ function render() {
   let cam = camera(eye, dir, up, fovy, ar, shift),
     mirror = camera([eye[0], -eye[1], eye[2]], [dir[0], -dir[1], dir[2]], up, fovy, ar, shift);
   peerMarker(cam);
-  visibleStreets(cam);
+  if (!worldId) visibleStreets(cam);
   worldPass(mirror, reflectRT, true);
   gl.bindTexture(gl.TEXTURE_2D, reflectRT.t);
   gl.generateMipmap(gl.TEXTURE_2D);
@@ -249,5 +287,6 @@ function render() {
   post.tex("pic", 0, mainRT.t);
   post.tex("bloom", 1, smallB.t);
   post.f("menu", land ? menu : 0);
+  post.f("climate", worldId);
   full();
 }

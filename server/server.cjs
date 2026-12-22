@@ -74,7 +74,7 @@ function listen(address, port, file, ready) {
           } catch {
             return end(400);
           }
-          if (!Array.isArray(a) || a.length !== 15 || !a.every(Number.isFinite)) return end(400);
+          if (!Array.isArray(a) || a.length !== 25 || !a.every(Number.isFinite)) return end(400);
           push(streams[1 - i], null, JSON.stringify(a));
           end(204);
         });

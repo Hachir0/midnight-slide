@@ -1,6 +1,6 @@
 "use strict";
 
-// Spawn selection, full-screen city map and meeting a friend.
+// Spawn selection, live navigation overlay and meeting a friend.
 function respawn(x, z, a) {
   bank();
   const old = total;
@@ -37,12 +37,14 @@ function spawnPoint() {
   markCount = markIndex = 0;
 }
 function travelTo(i) {
+  if (drivingRace()) return;
   stopAt = i;
-  closeSheet();
+  hideMap();
   respawn(...seatAt(i));
   info(spots[i][0]);
 }
 function meetDriver() {
+  if (drivingRace()) return;
   let p = otherCar;
   if (!p) return;
   let options = [];
@@ -60,82 +62,36 @@ function meetDriver() {
       options.push([x, z, p.yaw]);
     }
   if (options.length) {
-    closeSheet();
+    hideMap();
     respawn(...options[0]);
     info("Рядом с другом");
   }
 }
-function renderMap() {
-  let c = $("whole").getContext("2d");
-  c.save();
-  c.fillStyle = "#0a1125";
-  c.fillRect(0, 0, 740, 740);
-  c.translate(370, 370);
-  c.scale(0.66, 0.66);
-  c.fillStyle = "#485679";
-  c.fillRect(-532, -532, 1064, 1064);
-  for (let [x, z, w, d, col] of blocks) {
-    c.fillStyle = "#131c37";
-    c.fillRect(x - w, z - d, w * 2, d * 2);
-    c.fillStyle = "#" + col.toString(16).padStart(6, "0") + "30";
-    c.fillRect(x - w + 3, z - d + 3, w * 2 - 6, d * 2 - 6);
-  }
-  c.fillStyle = "#86caff65";
-  c.fillRect(-470, -269, 940, 26);
-  for (let [x, z, r] of islands) {
-    c.beginPath();
-    c.arc(x, z, r, 0, T);
-    c.fillStyle = "#202949";
-    c.fill();
-  }
-  for (let i = 0; i < spots.length; i++) {
-    let [, x, z] = spots[i];
-    c.beginPath();
-    c.arc(x, z, 26, 0, T);
-    c.fillStyle = "#0c152b";
-    c.fill();
-    c.strokeStyle = "#cbe9ff";
-    c.lineWidth = 2;
-    c.stroke();
-    c.font = "bold 30px Segoe UI";
-    c.textAlign = "center";
-    c.textBaseline = "middle";
-    c.fillStyle = "white";
-    c.fillText(i + 1, x, z - 1);
-  }
-  for (let p of [otherCar, car])
-    if (p) {
-      c.save();
-      c.translate(p.x, p.z);
-      c.rotate(p.yaw);
-      c.beginPath();
-      c.moveTo(0, -24);
-      c.lineTo(17, 19);
-      c.lineTo(0, 12);
-      c.lineTo(-17, 19);
-      c.closePath();
-      c.fillStyle = p === car ? "#d0ff36" : "#6befff";
-      c.fill();
-      c.strokeStyle = "#15182d";
-      c.lineWidth = 3;
-      c.stroke();
-      c.restore();
-    }
-  c.restore();
-  $("meet").hidden = $("peerKey").hidden = !otherCar;
+// A driving overlay keeps the clock, keys, audio and network state live.
+let mapOpen = false;
+function hideMap() {
+  if (!mapOpen) return;
+  mapOpen = false;
+  $("cityMap").hidden = true;
+  $("hud").classList.remove("readingMap");
+  document.activeElement?.blur();
 }
 function toggleMap() {
-  if (dialog === "cityMap") {
-    closeSheet();
+  if (mapOpen) {
+    hideMap();
     return;
   }
-  if (mode !== "play") return;
-  openSheet("cityMap");
+  if (mode !== "play" || dialog) return;
+  mapOpen = true;
+  $("cityMap").hidden = false;
+  $("hud").classList.add("readingMap");
   renderMap();
 }
 function initNavigator() {
+  mapBase = null;
+  $("places").replaceChildren();
   $("map").onclick = $("zone").onclick = toggleMap;
-  $("closeMap").onclick = closeSheet;
+  $("closeMap").onclick = hideMap;
   $("meet").onclick = meetDriver;
   spots.forEach(([n, x, z, a, desc], i) => {
     let b = document.createElement("button");

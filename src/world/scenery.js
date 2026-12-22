@@ -1,0 +1,397 @@
+"use strict";
+// A painted track mask stores asphalt, lane markings and cast shadows in R, G and B.
+function makeLandscape() {
+  const snow = worldId === 1,
+    sea = worldId === 2,
+    route = routes[worldId],
+    chunks = [];
+  const scale = 3072 / 1066,
+    c = sheet(3072);
+  c.scale(scale, scale);
+  c.translate(533, 533);
+  c.fillStyle = "#000";
+  c.fillRect(-533, -533, 1066, 1066);
+  c.lineJoin = "round";
+  function trace(width, color, dash = []) {
+    routePath(c);
+    c.setLineDash(dash);
+    c.lineWidth = width;
+    c.strokeStyle = color;
+    c.stroke();
+  }
+  trace(36, "#740000");
+  trace(31, "#ff0000");
+  const low = sheet(1066);
+  low.drawImage(c.canvas, 0, 0, 1066, 1066);
+  const rgba = low.getImageData(0, 0, 1066, 1066).data;
+  const roadMask = new Uint8Array(1066 ** 2);
+  for (let i = 0; i < roadMask.length; i++) roadMask[i] = rgba[4 * i];
+  trace(29.4, "#fff000");
+  trace(29.4, "#ff4200", [3, 3]);
+  trace(27.5, "#ff0000");
+  trace(26, "#ffdb00");
+  trace(25.44, "#ff0000");
+  trace(0.36, "#ffcc00", [5, 7]);
+  const [sx, sz, sa] = route.gates[0];
+  c.save();
+  c.translate(sx - 21 * sin(sa), sz + 21 * cos(sa));
+  c.rotate(sa);
+  for (let j = 0; j < 2; j++)
+    for (let k = -13; k < 13; k++) {
+      c.fillStyle = (j + k) % 2 ? "#fff000" : "#a00000";
+      c.fillRect(k, j - 1, 1, 1);
+    }
+  c.restore();
+  c.globalCompositeOperation = "lighter";
+  function shade(x, z, r, d, h = 0) {
+    c.fillStyle = "rgba(0,0,255,.52)";
+    c.beginPath();
+    c.ellipse(x - h * 0.29, z + h * 0.22, r, d + h * 0.34, 0.78, 0, T);
+    c.fill();
+  }
+  function flush(x, z, r = 160) {
+    if (verts.length) chunks.push({ x, z, r, mesh: makeMesh() });
+  }
+  const stoneColors = snow
+    ? [0xb3cadc, 0x8096b4, 0x677e9e]
+    : sea
+      ? [0x609480, 0x698b78, 0x378985]
+      : [0xbe5838, 0xd66a40, 0xb04b32];
+  function rock(x, z, h, r, far = false) {
+    let rings = snow
+      ? [
+          [0, 1],
+          [0.39, 0.62],
+          [0.62, 0.45],
+          [0.8, 0.29],
+          [1, 0.015],
+        ]
+      : sea
+        ? [
+            [0, 1],
+            [0.3, 0.77],
+            [0.7, 0.48],
+            [1, 0.06],
+          ]
+        : [
+            [0, 1],
+            [0.2, 0.81],
+            [0.22, 0.7],
+            [0.49, 0.62],
+            [0.55, 0.59],
+            [0.62, 0.57],
+            [0.9, 0.53],
+            [1, 0.45],
+          ];
+    const count = 10;
+    let prev;
+    const radii = Array.from({ length: count }, () => rnd(0.75, 1.18)),
+      heights = Array.from({ length: count }, () => rnd(0.83, 1.12));
+    const col = stoneColors[floor(rnd(0, 3))];
+    rings.forEach(([e, w], j) => {
+      const row = radii.map((v, k) => {
+        let a = (k * T) / count,
+          rad = r * v * w;
+        return [
+          x + rad * sin(a) + h * e * 0.08,
+          h * e * (snow ? heights[k] * (1 - e) + e : 0.94 + 0.06 * heights[k]) - 1,
+          z + rad * cos(a),
+        ];
+      });
+      if (prev)
+        for (let k = 0; k < count; k++) {
+          const next = (k + 1) % count;
+          let tone = snow
+            ? e >= 0.8
+              ? 0xf9fcff
+              : e > 0.5 && k % 3
+                ? 0xd4e1f1
+                : col
+            : sea
+              ? e > 0.7
+                ? 0x60a47d
+                : col
+              : [0, col, 0xec9858, col, 0xa5442d, 0xda8050, col, 0xee8d53][j];
+          quad(prev[k], prev[next], row[next], row[k], tone);
+          if (e === 1) tri(row[k], row[next], [x + h * 0.08, h - 1, z], tone);
+        }
+      prev = row;
+    });
+    if (!far) {
+      shade(x, z, r, r, h);
+      islands.push([x, z, r * 0.95, 0xb86a42]);
+    }
+  }
+  for (let i = 0; i < 42; i++) {
+    const a = (T * i) / 42,
+      r = rnd(848, 997);
+    if (sea && (cos(a) < 0.46 || sin(a) < -0.3)) continue;
+    rock(sin(a) * r, cos(a) * r, rnd(88, snow ? 354 : 186), rnd(160, 295), true);
+  }
+  flush(0, 0, 3000);
+  function tree(x, z, h) {
+    if (snow) {
+      tube([x, 0, z], [x, h * 0.79, z], h * 0.024, 0x594944, 0, 5, h * 0.009, false);
+      for (let j = 0; j < 3; j++) {
+        let y = h * (0.12 + j * 0.209),
+          r = h * (0.205 - 0.035 * j);
+        for (let k = 0; k < 8; k++) {
+          const p = (n, m, dy) => [
+            x + sin((n * T) / 8) * r * m,
+            y + dy * h,
+            z + cos((n * T) / 8) * r * m,
+          ];
+          const b = p(0, 0, 0.47);
+          tri(p(k, 1, 0), p(k + 1, 1, 0), b, j % 2 ? 0x23505b : 0x17424a);
+          tri(
+            p(k, 0.94, 0.055 + 0.026 * (k % 2)),
+            p(k + 1, 0.94, 0.055 + 0.026 * ((k + 1) % 2)),
+            p(0, 0, 0.49),
+            k % 3 === 0 ? 0xc1dbef : 0xf4faff,
+          );
+        }
+      }
+    } else if (sea) {
+      const lean = h * rnd(-0.16, 0.16);
+      tube([x, 0, z], [x + lean, h, z], 0.28, 0x925c3b, 0, 7, 0.14, false);
+      for (let j = 0; j < 11; j++) {
+        let a = (T * j) / 11,
+          dh = rnd(0.3, 1.9),
+          r = rnd(0.28, 0.48) * h;
+        const p = (t, w, y) => [
+          x + lean + r * t * cos(a) + w * sin(a),
+          h + y,
+          z + r * t * sin(a) - w * cos(a),
+        ];
+        for (let s of [-1, 1]) {
+          let col = s > 0 ? 0x449448 : 0x197856;
+          quad(p(0, 0, 0), p(0.55, 0, dh), p(0.56, 0.64 * s, dh - 0.28), p(0.14, 0.28 * s, 0.12), col);
+          tri(p(0.55, 0, dh), p(0.56, 0.64 * s, dh - 0.28), p(1, 0, dh - 1.6), col);
+        }
+      }
+    } else {
+      const green = 0x5c7945;
+      tube([x, 0, z], [x, h, z], 0.21, green, 0, 7, 0.15);
+      for (let s of [-1, 1]) {
+        const y = h * (s > 0 ? 0.34 : 0.53);
+        tube([x, y, z], [x + s * 0.74, y + 0.23, z], 0.139, green, 0, 6);
+        tube([x + s * 0.74, y + 0.12, z], [x + s * 0.74, y + h * 0.32, z], 0.141, green, 0, 6, 0.119);
+      }
+    }
+    shade(x, z, h * 0.14, h * 0.105, h);
+    islands.push([x, z, 0.24, 0x477963]);
+  }
+  function house(x, z) {
+    const col = snow ? 0x864531 : sea ? 0xffffef : 0xe79860;
+    box(x, 2.4, z, 11, 4.8, 8, col);
+    for (let s of [-1, 1]) {
+      if (snow) {
+        box(x, 5.97, z + s * 2.33, 12.6, 0.47, 5.44, white, 0, rx(s * 0.48));
+        tri([x + s * 5.5, 4.8, z - 4], [x + s * 5.5, 4.8, z + 4], [x + s * 5.5, 7, z], col);
+      } else box(x, 4.9, z, 11.55, 0.46, 8.5, sea ? 0xe0f3f6 : 0x7d3623);
+      for (let j = -1; j < 2; j++) {
+        box(x + j * 3.5, 2.46, z + s * 4.05, 2.3, 1.97, 0.1, snow ? 0xffb84f : 0x175268, 1);
+        box(x + j * 3.5, 2.46, z + s * 4.12, 0.1, 2.05, 0.08, 0x36393b);
+      }
+      box(x + s * 5.53, 2.5, z, 0.12, 2.8, 4, 0x293d54);
+    }
+    box(x + 3.1, 5.9, z + 1, 1, 3, 1, col);
+    blocks.push([x, z, 5.6, 4.2, col]);
+    shade(x, z, 7, 5, 4);
+  }
+  function towerBySea(x, z) {
+    for (let j = 0; j < 6; j++)
+      tube(
+        [x, j * 5, z],
+        [x, (j + 1) * 5, z],
+        5.8 - j * 0.47,
+        j % 2 ? 0xf54930 : 0xfff7e7,
+        0,
+        18,
+        5.8 - (j + 1) * 0.47,
+      );
+    for (let y of [30, 34.4]) tube([x, y, z], [x, y + 0.6, z], 4.7, 0x263344, 0, 20);
+    tube([x, 30.5, z], [x, 34.5, z], 3.1, 0xffd058, 1, 16);
+    tube([x, 35, z], [x, 38, z], 4.3, 0xcd3125, 0, 16, 0.12);
+    for (let i = 0; i < 10; i++)
+      box(x + sin((i * T) / 10) * 3.1, 32, z + cos((i * T) / 10) * 3.1, 0.22, 4.4, 0.22, 0x263344);
+    islands.push([x, z, 5.8, 0xdf5242]);
+    shade(x, z, 5, 5, 34);
+  }
+  if (sea) {
+    towerBySea(449, -226);
+    towerBySea(-407, -191);
+    // Row of marina palms, a stone seawall and two piers. The wall also delimits the drivable coast.
+    for (let j = 0; j < 20; j++) {
+      let z = 320 - j * 28;
+      if (roadDistance(-402, z) > 21 && abs(z + 191) > 18) tree(-402, z, 10 + sin(j * 3.8) * 1.8);
+      if (roadDistance(-331, z) > 22) tree(-331, z, 12 + sin(j * 1.7) * 1.5);
+    }
+    const edge = -421;
+    box(edge, 0.57, 0, 1.3, 1.28, 1063, 0xf5ecd1);
+    box(edge, 0.81, 0, 1.38, 0.13, 1063, 0x127e93);
+    blocks.push([-477, 0, 56.5, 532, 0x0086a4]);
+    for (let z of [65, 216, -279]) {
+      box(-449, 0.37, z, 54, 0.56, 6, 0xc88955);
+      for (let j = 0; j < 8; j++)
+        for (let s of [-1, 1]) box(-425 - j * 7, 0.67, z + s * 2.9, 0.45, 1.56, 0.45, 0x283c4d);
+    }
+
+    for (let i = 0; i < 29; i++) {
+      let a = rnd(0, T),
+        x = i < 9 ? -495 - 24 * sin(i * 3) : sin(a) * 645,
+        z = i < 9 ? 300 - 78 * i : cos(a) * 645;
+      tube([x - 9, 1, z], [x + 9, 1, z], 1.7, white, 0, 6);
+      box(x, 13, z, 0.34, 26, 0.34, 0x334a6a);
+      tri([x, 25, z], [x - 8, 3, z], [x, 3, z], white);
+      tri([x + 0.5, 21, z], [x + 9, 3, z], [x + 0.5, 3, z], i % 2 ? 0xf98c48 : 0xfff4db);
+    }
+  } else if (snow) {
+    for (let i = -5; i <= 5; i++) {
+      let x = i * 100;
+      box(x, 19, -458, 1, 38, 1, 0x374865);
+      box(x, 38, -458, 1, 0.65, 9, 0x405274);
+      for (let s of [-1, 1]) {
+        box(x + 50, 38, -458 + s * 3.5, 100, 0.16, 0.16, 0x1e375c);
+        box(x + s * 24, 36, -458 + s * 3.5, 0.18, 4, 0.18, black);
+        box(x + s * 24, 33, -458 + s * 3.5, 4.5, 3.8, 3.6, 0xe03128);
+        box(x + s * 24, 33.6, -458 + s * 3.5, 4.6, 1.66, 3.77, 0x243650);
+      }
+      islands.push([x, -458, 0.68, 0x375273]);
+    }
+  } else {
+    for (let x of [-435, -340, -260, -201, 32, 89]) rock(x, -461, rnd(42, 112), 27);
+    for (let x of [-427, -354]) rock(x, 109, 42, 12);
+    tube([-427, 36, 109], [-354, 40, 109], 7, 0xc46038, 0, 8, 7.6);
+  }
+  flush(0, 0, 2000);
+  // Place solid objects only outside the track and its shoulder.
+  for (let i = -4; i < 4; i++)
+    for (let j = -4; j < 4; j++) {
+      const midX = i * 128 + 64,
+        midZ = j * 128 + 64;
+      const count = snow ? 22 : sea ? 8 : 6;
+      for (let a = 0; a < count; a++) {
+        let x = midX + rnd(-61, 61),
+          z = midZ + rnd(-61, 61);
+        if (sea && (max(abs(x), abs(z)) > 478 || x < -401)) continue;
+        const d = roadDistance(x, z);
+        if (d < 22) continue;
+        if (a === 0 && d > 89 && abs(x) < 287 && (!sea || abs(x) < 185) && rnd() < 0.57)
+          rock(x, z, rnd(34, snow ? 123 : 94), min(d * 0.47, 53));
+        else if (a <= 1 && d > 40 && d < 105 && rnd() < 0.71) house(x, z);
+        else if (d < 144) tree(x, z, snow ? rnd(6, 21) : sea ? rnd(8, 16) : rnd(2, 5));
+      }
+      flush(midX, midZ);
+    }
+  // Foreground clusters for a stronger sense of speed along the straights.
+  if (snow)
+    for (let j = 0; j < 40; j++) {
+      let x = -302 + (j % 2 ? 1 : -1) * rnd(26, 42),
+        z = 287 - j * 9;
+      if (roadDistance(x, z) > 22) tree(x, z, rnd(10, 18));
+    }
+  if (!sea && !snow) {
+    for (let j = 0; j < 52; j++) {
+      let x = -390 + (j % 2 ? 1 : -1) * rnd(26, 68),
+        z = 288 - j * 10;
+      if (roadDistance(x, z) < 24) continue;
+      if (j % 4 === 0) rock(x, z, rnd(6, 23), rnd(4, 8));
+      else tree(x, z, rnd(2, 5));
+    }
+  }
+  flush(-355, 0, 470);
+  // Reflector posts, banners and the start gantry.
+  for (let j = 0; j < route.samples.length; j += 2) {
+    let [x, z] = route.samples[j],
+      [u, v] = atLoop(route.samples, j + 1),
+      ang = atan2(u - x, z - v);
+    for (let s of [-1, 1]) {
+      const off = s * 16.8;
+      local = mat(tr(x + off * cos(ang), 0, z + off * sin(ang)), ry(-ang));
+      box(0, 0.66, 0, 0.13, 1.32, 0.19, white);
+      box(0, 1.08, 0, 0.15, 0.32, 0.21, snow ? 0xff3635 : 0x11161a);
+      box(0, 1.13, 0, 0.16, 0.092, 0.23, 0xffb02c, 1);
+    }
+    if (j % 22 === 0) {
+      local = mat(tr(x, 0, z), ry(-ang));
+      for (let s of [-1, 1]) {
+        box(s * 17.9, 2, 0, 0.105, 4, 0.105, black);
+        box(
+          s * 17.9,
+          2.6,
+          0,
+          0.12,
+          2.8,
+          0.98,
+          snow ? 0xe13529 : sea ? 0x076690 : 0x303342,
+          0,
+          ry(-s * 0.42),
+        );
+      }
+    }
+    local = id;
+  }
+  // Roadside arrows on the outside of tight bends.
+  for (let j = 0; j < route.samples.length; j += 5) {
+    const a = route.samples[j],
+      [u, v] = atLoop(route.samples, j + 7),
+      [m, n] = atLoop(route.samples, j - 7);
+    const inbound = atan2(a[0] - m, n - a[1]),
+      outbound = atan2(u - a[0], a[1] - v),
+      angle = wrap(outbound - inbound);
+    if (abs(angle) < 0.47) continue;
+    const dir = inbound + angle * 0.5,
+      sign = Math.sign(angle);
+    local = mat(
+      tr(a[0] - sign * 17.64 * cos(dir), 0, a[1] - sign * 17.64 * sin(dir)),
+      ry(-inbound - sign * 0.14),
+    );
+    box(0, 1.7, 0, 0.18, 3.4, 0.15, 0x374458);
+    box(0, 2.52, 0, 3.15, 2.22, 0.14, 0xffcb38, 1);
+    for (let k of [-1, 1])
+      for (let s of [-1, 1])
+        box(0.64 * k, 0.396 * s + 2.52, 0.083, 0.46, 1.34, 0.08, 0x191c24, 1, rz(sign * s * 0.694));
+    local = id;
+  }
+  local = mat(tr(sx - 21 * sin(sa), 0, sz + 21 * cos(sa)), ry(-sa));
+  for (let s of [-1, 1]) box(s * 15.3, 4, 0, 0.77, 8, 1.28, 0x222938);
+  box(0, 8, 0, 31.5, 1.6, 1.31, 0x182338);
+  for (let j = -19; j < 20; j++)
+    for (let n = 0; n < 2; n++)
+      if ((j + n) % 2) box(j * 0.775, 7.62 + n * 0.77, 0, 0.773, 0.77, 1.35, 0xf6f7f9, 1);
+  local = id;
+  flush(0, 0, 2000);
+  return { texture: upload(c.canvas), chunks, roadMask };
+}
+function drawLandscape(cam) {
+  world.f("facade", 1);
+  for (let { x, z, r, mesh } of landscape.chunks) {
+    const dx = x - cam.eye[0],
+      dz = z - cam.eye[2];
+    if (dx * cam.f[0] + dz * cam.f[2] < -r || hypot(dx, dz) > 490 + r) continue;
+    draw(mesh);
+  }
+  world.f("facade", 0);
+}
+function snowfall(cam, height) {
+  if (worldId !== 1) return;
+  let flakes = [],
+    [x, y, z] = cam.eye;
+  for (let i = 0; i < 720; i++) {
+    const mod = (a, m) => a - m * floor(a / m);
+    let a = mod(i * 191.277 + time * 0.76 - x, 44) - 22,
+      b = mod(i * 97.321 + time * 0.48 - z, 44) - 22;
+    flakes.push([
+      x + a,
+      mod(i * 8.373 - time * (1.9 + (i % 3) * 0.45), 16),
+      z + b,
+      1,
+      1,
+      1,
+      0.056 + 0.013 * (i % 4),
+      0.84,
+    ]);
+  }
+  points(cam, flakes, false, height);
+}

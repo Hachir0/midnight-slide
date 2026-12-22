@@ -46,6 +46,7 @@ function initAudio() {
     lim.ratio.value = 7;
     lim.connect(ac.destination);
     bus = gain(lim, 0);
+    hornOutput = gain(lim, 0);
     beatBus = gain(bus, 0);
     noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
     let buf = noiseBuf.getChannelData(0);
@@ -144,11 +145,16 @@ function audio() {
   if (!ac) return;
   let t = ac.currentTime,
     p = car,
-    r = (p.rpm / 60) * 1.45,
+    r = (p.rpm / 60) * fleet[modelId].tone,
     a = abs(p.gas),
     set = (param, v, s = 0.045) => param.setTargetAtTime(v, t, s);
-  set(bus.gain, sound && mode === "play" && !document.hidden ? 0.75 : 0);
+  set(bus.gain, sound && mode === "play" && !document.hidden ? 0.75 * (volume / 100) ** 1.4 : 0);
   set(beatBus.gain, music ? 0.82 : 0);
+  set(
+    hornOutput.gain,
+    sound && (mode === "play" || tuning) && !document.hidden ? (volume / 100) ** 1.4 : 0,
+    0.022,
+  );
   if (mode !== "play" || !sound) return;
   for (let [o, k] of osc) set(o.frequency, r * k * (1 + sin(t * 19) * 0.003), 0.028);
   set(filterMotor.frequency, 245 + r * 2.52 + a * 275);

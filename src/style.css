@@ -946,3 +946,968 @@ summary {
 #zone {
   pointer-events: auto;
 }
+/* World Tour */
+#view {
+  cursor: grab;
+  touch-action: none;
+}
+#view:active {
+  cursor: grabbing;
+}
+#chooseMap,
+#mapSwap,
+#raceQuick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 15px;
+  background: #081126ad;
+  backdrop-filter: blur(14px);
+  border: 1px solid #cfe0ff4d;
+  border-radius: 8px;
+  color: white;
+  font: 700 13px "Segoe UI";
+  letter-spacing: 0.2px;
+}
+#chooseMap:hover,
+#raceQuick:hover,
+#mapSwap:hover {
+  border-color: var(--acid);
+  color: var(--acid);
+}
+#chooseMap svg {
+  color: var(--acid);
+  width: 17px;
+  height: 17px;
+}
+#chooseMap i {
+  font-style: normal;
+  color: var(--acid);
+  font-size: 16px;
+  line-height: 1;
+  translate: 0 -3px;
+}
+#menu .brand {
+  gap: 12px;
+}
+#menu.day {
+  background:
+    linear-gradient(0deg, #020619e6, transparent 28%, transparent 68%, #020619b0),
+    linear-gradient(90deg, #03082166, transparent 46%);
+}
+#title {
+  font-size: min(8.45vw, 13.7vh);
+  width: max-content;
+}
+#actions {
+  margin-top: 3.3vh;
+  display: grid;
+  grid-template-columns: 1.13fr 1fr;
+  width: clamp(335px, 30vw, 495px);
+  gap: 8px;
+  transform: skewX(-9deg);
+}
+#actions .btn,
+#actions #duo,
+#actions #start {
+  font-size: clamp(13px, 1vw, 17px);
+  gap: 5px;
+  width: auto;
+  min-width: 0;
+  margin: 0;
+  transform: none;
+  clip-path: none;
+  letter-spacing: 1px;
+  height: clamp(45px, 6.65vh, 66px);
+  padding: 0 clamp(12px, 1.3vw, 23px);
+  border-radius: 3px;
+  white-space: nowrap;
+  position: static;
+}
+#actions .btn:not(#start) {
+  background: #091124de;
+  color: white;
+  border: 1px solid #dfeeff5c;
+}
+#actions .btn:hover {
+  translate: 0 -2px;
+}
+#actions .btn:not(#start):hover {
+  background: #121e3a;
+  color: var(--acid);
+  border-color: var(--acid);
+}
+#actions .btn svg {
+  width: 21px;
+  height: 21px;
+  transform: skewX(9deg);
+}
+#actions #duo {
+  font-size: clamp(12px, 0.94vw, 16px);
+}
+#actions #duo span {
+  transform: none;
+}
+#picker {
+  display: grid;
+  justify-items: end;
+  gap: 15px;
+}
+.vehicleLine {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  text-shadow: 0 2px 6px #0009;
+}
+.vehicleLine button:not(#carName),
+.partRow button {
+  font: bold 27px/1 Arial;
+  border: 1px solid #ffffff50;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  padding-bottom: 4px;
+  background: #111b38b5;
+}
+.vehicleLine button:not(#carName):hover,
+.partRow button:hover {
+  border-color: var(--acid);
+}
+#carName {
+  font:
+    400 clamp(22px, 1.9vw, 31px)/1.15 Impact,
+    "Arial Black",
+    sans-serif;
+  letter-spacing: 0.6px;
+  transform: skewX(-8deg);
+  text-transform: uppercase;
+  text-shadow: 0 3px 9px #060e1e;
+  min-width: 169px;
+}
+#picker .paint {
+  gap: 18px;
+}
+#picker .samples button {
+  width: 21px;
+  height: 21px;
+}
+#picker .samples {
+  gap: 14px;
+}
+#menu .bottom {
+  align-items: flex-end;
+}
+#menu .bottom .controls {
+  gap: 1.25vw;
+}
+#volume {
+  width: 48%;
+  accent-color: var(--acid);
+  cursor: pointer;
+}
+#volText {
+  min-width: 39px;
+  text-align: right;
+  font-weight: 700;
+  color: var(--acid);
+}
+#mapSwap {
+  float: right;
+  margin: 4px 0 0 6px;
+  color: var(--acid);
+  padding: 6px 11px;
+}
+#garage {
+  position: fixed;
+  inset: 0;
+  background:
+    linear-gradient(90deg, #02091b99, transparent 50%), linear-gradient(0deg, #02091bcc, transparent 22%);
+}
+.tuneSheet {
+  position: absolute;
+  left: var(--edge);
+  top: 50%;
+  transform: translateY(-50%);
+  width: min(360px, 36vw);
+  max-height: 92vh;
+  overflow: auto;
+  touch-action: pan-y;
+  padding: 23px 27px 26px;
+  background: linear-gradient(135deg, #0d1930f0, #060d20d9);
+  backdrop-filter: blur(20px);
+  border: 1px solid #ffffff29;
+  box-shadow: 0 22px 65px #03081761;
+  border-radius: 16px;
+  pointer-events: auto;
+}
+.tuneSheet h2 {
+  margin: 8px 0 5px;
+  font:
+    400 clamp(24px, 2.4vw, 36px)/1.1 Impact,
+    sans-serif;
+  transform: skewX(-8deg);
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+}
+#carStats,
+.partRow {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid #ffffff20;
+  gap: 11px;
+  font-size: 14px;
+  padding: 12px 0;
+}
+#carStats {
+  justify-content: space-between;
+  color: #bdcbe2;
+  font-weight: 600;
+  padding: 5px 0 19px;
+}
+#carStats b {
+  color: var(--acid);
+  font-size: 17px;
+}
+.partRow span {
+  flex: 1;
+}
+.partRow b {
+  min-width: 60px;
+  text-align: center;
+  color: #e3efff;
+  font-size: 13px;
+}
+.partRow button {
+  width: 28px;
+  height: 28px;
+  font-size: 22px;
+}
+#finishColors {
+  margin: 21px 0;
+}
+#finishColors .samples {
+  justify-content: space-between;
+  gap: 4px;
+}
+#finishColors .samples button {
+  width: 22px;
+  height: 22px;
+}
+.orbitHelp {
+  position: absolute;
+  bottom: 6vh;
+  right: var(--edge);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.25px;
+}
+.locPanel {
+  width: min(980px, 95vw);
+}
+#destinations {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+#destinations button {
+  background:
+    radial-gradient(
+      ellipse at 60% 90%,
+      color-mix(in srgb, var(--accent) 18%, transparent),
+      transparent 90%
+    ),
+    repeating-linear-gradient(45deg, #161f34 0 1px, #10172b 1px 14px);
+  border: 1px solid #ffffff21;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  padding: 17px 14px;
+  min-width: 0;
+  text-align: left;
+}
+#destinations .caption {
+  color: var(--accent);
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+#destinations canvas {
+  margin: 23px 0;
+  display: block;
+  width: 100%;
+  filter: drop-shadow(0 1px 8px #0009);
+}
+#destinations button:hover,
+#destinations .current {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+#destinations strong {
+  font-size: 17px;
+  line-height: 1.25;
+}
+#destinations small {
+  font-size: 12px;
+  color: #cad6ed;
+  margin-top: 8px;
+}
+#locHelp {
+  margin-bottom: 0;
+}
+#raceQuick {
+  height: 42px;
+}
+#raceQuick kbd {
+  color: var(--acid);
+  font-size: 11px;
+  height: 20px;
+  min-width: 19px;
+}
+#raceDiagram {
+  width: 100%;
+  max-height: 27vh;
+  object-fit: contain;
+  background: radial-gradient(ellipse at 50% 50%, #1b2b47, #090f22);
+  border-radius: 8px;
+}
+#raceSummary {
+  font-size: 16px;
+  letter-spacing: 0.45px;
+  font-weight: 700;
+  margin: 16px 0 10px;
+  color: var(--acid);
+  font-variant-numeric: tabular-nums;
+}
+#raceExit {
+  margin-top: 10px;
+}
+#challenge,
+#raceHud {
+  position: fixed;
+  left: 50%;
+  top: 4.2vh;
+  transform: translateX(-50%);
+  background: linear-gradient(120deg, #0b172df2, #080e21cf);
+  box-shadow: 0 12px 40px #03081343;
+  backdrop-filter: blur(13px);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  white-space: nowrap;
+  padding: 11px 20px;
+  border: 1px solid #e7f2ff2e;
+}
+#challenge {
+  z-index: 10;
+  pointer-events: auto;
+  padding: 14px 18px;
+  top: 15vh;
+  border-bottom: 3px solid var(--acid);
+}
+#challenge small {
+  display: block;
+  color: #a6c4df;
+  margin-top: 3px;
+}
+#acceptRace {
+  width: auto;
+  padding: 0 17px;
+}
+#raceHud strong {
+  font: italic 24px/1.1 Impact;
+  letter-spacing: 0.8px;
+  display: block;
+  min-width: 100px;
+  margin-top: 5px;
+}
+#raceHud span {
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: #bfd6f5;
+  font-weight: 700;
+}
+#raceHud div:last-child {
+  text-align: right;
+}
+#needle {
+  color: var(--acid);
+  display: block;
+  text-align: center;
+  font: bold 43px/1 Arial;
+  width: 44px;
+}
+#goCount {
+  position: absolute;
+  top: 24%;
+  left: 50%;
+  transform: translateX(-50%) skewX(-10deg);
+  color: var(--acid);
+  font-size: clamp(64px, 12vh, 128px);
+  text-shadow:
+    0 3px 32px #051323,
+    0 1px 4px #0e162a;
+}
+#hud.racing #combo,
+#hud.racing #tip,
+#hud.racing #toast {
+  display: none;
+}
+#hud:not([hidden]) .topScore,
+#zone,
+#hud strong,
+#toast {
+  filter: drop-shadow(0 2px 5px #03081c9e);
+}
+@media (max-width: 1050px) {
+  #menu .bottom .controls .key:last-child {
+    display: none;
+  }
+  #destinations {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  #destinations canvas {
+    margin: 10px auto;
+    height: 13vh;
+    object-fit: contain;
+  }
+  #raceHud {
+    padding: 9px 13px;
+    gap: 8px;
+  }
+  #raceHud strong {
+    font-size: 20px;
+    min-width: 85px;
+  }
+  .tuneSheet {
+    padding: 14px 17px;
+    width: 35vw;
+    min-width: 269px;
+  }
+  #actions {
+    width: clamp(270px, 37vw, 370px);
+  }
+  #actions .btn svg {
+    width: 15px;
+  }
+  #actions #duo {
+    font-size: 11px;
+  }
+}
+@media (max-aspect-ratio: 108/100) {
+  #menu .brand {
+    font-size: 0;
+    gap: 4px;
+  }
+  #chooseMap {
+    padding: 8px;
+    gap: 5px;
+    font-size: 12px;
+  }
+  #title {
+    top: 14vh;
+    font-size: min(12vw, 8vh);
+    text-align: left;
+  }
+  #actions {
+    position: absolute;
+    top: 49vh;
+    left: 50%;
+    translate: -50% 0;
+    width: min(87vw, 405px);
+    margin: 0;
+  }
+  #actions .btn,
+  #actions #start,
+  #actions #duo {
+    height: clamp(32px, 5.6vh, 59px);
+    padding: 0 11px;
+    font-size: 12px;
+  }
+  #actions #duo {
+    font-size: 11px;
+  }
+  #picker {
+    gap: 1.8vh;
+    justify-items: center;
+  }
+  #picker .paint .caption {
+    display: none;
+  }
+  #menu .bottom {
+    bottom: 4.4vh;
+  }
+  .vehicleLine button:not(#carName) {
+    width: 31px;
+    height: 31px;
+  }
+  #carName {
+    font-size: 21px;
+  }
+  .tuneSheet {
+    top: auto;
+    bottom: 1.6vh;
+    left: 50%;
+    transform: translateX(-50%);
+    max-height: 44vh;
+    width: min(440px, 93vw);
+    padding: 12px 20px;
+  }
+  .orbitHelp {
+    top: 4vh;
+    bottom: auto;
+  }
+  #raceHud {
+    top: 15vh;
+  }
+  #goCount {
+    top: 30%;
+  }
+  #challenge {
+    font-size: 12px;
+    padding: 10px;
+    gap: 8px;
+    top: 17vh;
+    white-space: normal;
+    width: min(425px, 94vw);
+  }
+  #acceptRace {
+    font-size: 12px;
+    white-space: nowrap;
+    padding: 0 8px;
+  }
+  #raceQuick kbd {
+    display: none;
+  }
+  #raceQuick {
+    font-size: 11px;
+    height: 35px;
+    padding: 6px 8px;
+  }
+}
+@media (max-width: 830px) {
+  #menu .controls {
+    display: none;
+  }
+  #menu .bottom {
+    justify-content: flex-end;
+  }
+  #hud.racing .topScore {
+    visibility: hidden;
+  }
+  #destinations button {
+    padding: 11px 10px;
+  }
+  #destinations .caption {
+    font-size: 8px;
+  }
+  #destinations strong {
+    font-size: 14px;
+  }
+  #destinations small {
+    font-size: 11px;
+  }
+}
+@media (max-aspect-ratio: 108/100) {
+  #menu .bottom {
+    justify-content: center;
+  }
+}
+@media (max-height: 540px) and (min-aspect-ratio: 109/100) {
+  #title {
+    font-size: 11vh;
+  }
+  #title .small {
+    display: none;
+  }
+  #actions {
+    gap: 5px;
+    margin-top: 2vh;
+  }
+  #actions .btn,
+  #actions #start,
+  #actions #duo {
+    height: 34px;
+    font-size: 11px;
+  }
+  #menu .topbar {
+    top: 3.7vh;
+  }
+  #picker .samples button {
+    height: 16px;
+    width: 16px;
+  }
+  #picker {
+    gap: 7px;
+  }
+  #carName {
+    font-size: 17px;
+  }
+  .vehicleLine button:not(#carName) {
+    width: 23px;
+    height: 23px;
+    font-size: 18px;
+  }
+  #menu .bottom {
+    bottom: 4vh;
+  }
+  #menu .controls {
+    display: none;
+  }
+  #menu .bottom {
+    justify-content: flex-end;
+  }
+  #raceHud {
+    top: 2vh;
+    scale: 0.76;
+    transform-origin: left top;
+  }
+  #netBadge {
+    top: 17vh;
+    left: 4vw;
+  }
+}
+
+#raceHint {
+  position: absolute;
+  top: calc(4.2vh + 86px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 7px 15px;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: #0c1421;
+  background: var(--acid);
+  text-transform: uppercase;
+  white-space: nowrap;
+  border-radius: 6px;
+  box-shadow: 0 6px 12px #080f2438;
+}
+#raceHint.brake {
+  color: white;
+  background: #e32245;
+}
+#peerMarker {
+  white-space: nowrap;
+}
+#raceGo:hover,
+#garageDone:hover,
+#acceptRace:hover {
+  color: #090d19;
+}
+@media (max-aspect-ratio: 108/100) {
+  #raceHint {
+    top: calc(15vh + 75px);
+    font-size: 11px;
+  }
+}
+@media (max-height: 540px) and (min-aspect-ratio: 109/100) {
+  #raceHint {
+    top: calc(2vh + 60px);
+    font-size: 11px;
+  }
+  #actions {
+    width: clamp(235px, 33vw, 320px);
+  }
+  #raceQuick kbd {
+    display: none;
+  }
+}
+@media (max-width: 385px) {
+  .brand .stripes {
+    display: none;
+  }
+  #chooseMap {
+    font-size: 11px;
+  }
+  #menu .icons {
+    gap: 4px;
+  }
+  #menu .icon {
+    width: 32px;
+    height: 32px;
+  }
+}
+
+/* Navigation stays on the driver's left, keeping the road and controls live. */
+#hud {
+  --radar: clamp(174px, min(19.2vw, 31vh), 342px);
+  --offset: 4.5vh;
+}
+#map {
+  width: var(--radar);
+  bottom: var(--offset);
+  display: block;
+  filter: drop-shadow(0 5px 10px #0208146b);
+}
+#zone {
+  bottom: calc(var(--offset) + var(--radar) + 6px);
+  background: #0b1528b8;
+  border: 1px solid #d5e7ff29;
+  padding: 5px 10px;
+  border-radius: 8px;
+}
+#hud.readingMap .topScore {
+  visibility: hidden;
+}
+#hud.readingMap #map,
+#hud.readingMap #zone,
+#hud.readingMap #netBadge,
+#hud.readingMap #tip {
+  display: none;
+}
+#cityMap {
+  position: fixed;
+  left: 2.5vw;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: auto;
+}
+#cityMap .mapPanel {
+  width: clamp(305px, 34vw, 458px);
+  max-height: 94vh;
+  overflow: auto;
+  scrollbar-width: thin;
+  padding: 12px 18px 17px;
+  border-radius: 20px;
+  background: linear-gradient(140deg, #081427ee, #0c162bcb);
+  border: 1px solid #a4d5ff55;
+  box-shadow: 0 12px 45px #01061950;
+  backdrop-filter: blur(10px);
+}
+#cityMap .mapGrid {
+  display: block;
+}
+#whole {
+  width: min(100%, 46vh);
+  margin: auto;
+}
+#worldCaption {
+  font-size: clamp(11px, 1.3vw, 14px);
+  letter-spacing: 1.5px;
+}
+.mapHeading,
+.mapHeading span {
+  display: flex;
+  align-items: center;
+}
+.mapHeading {
+  justify-content: space-between;
+  margin: 1px 0 11px;
+  font-size: 12px;
+  color: #dfebfb;
+}
+.mapHeading i {
+  width: 7px;
+  height: 7px;
+  background: var(--acid);
+  border-radius: 50%;
+  box-shadow: 0 0 8px #ccff5b99;
+  margin-right: 8px;
+}
+#mapSwap {
+  margin: 0;
+  float: none;
+  font-size: 12px;
+}
+#travelTitle {
+  margin: 15px 0 6px;
+  font-size: 10px;
+  letter-spacing: 1.4px;
+}
+#places {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 12px;
+}
+#places button {
+  font-size: 12px;
+  gap: 7px;
+  line-height: 1.18;
+  padding: 6px 0;
+}
+#places b {
+  padding: 5px 6px;
+  font-size: 11px;
+}
+#places small {
+  display: none;
+}
+#meet {
+  font-size: 12px;
+  padding: 4px 8px;
+  margin: 0;
+  color: #7bf4ff;
+  background: #183555;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+#meet:hover {
+  background: #75f4ff;
+  color: #081427;
+}
+#cityMap .legend {
+  font-size: 12px;
+  font-weight: 700;
+  gap: 9px;
+}
+#honk svg {
+  color: var(--acid);
+}
+#honk.sounding svg {
+  color: #111a2b;
+}
+#mapMeters {
+  order: 1;
+  margin-left: auto;
+  color: white;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+#carNumber {
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: var(--acid);
+  white-space: nowrap;
+}
+#finishColors .samples button {
+  width: clamp(17px, 1.65vw, 22px);
+  height: auto;
+  aspect-ratio: 1;
+}
+#honk {
+  position: relative;
+}
+#honk kbd {
+  position: absolute;
+  bottom: -6px;
+  right: -5px;
+  padding: 2px 4px;
+  line-height: 1;
+  font-size: 10px;
+  background: #111b2c;
+  color: white;
+  border: 1px solid #bdceeb75;
+}
+#honk.sounding,
+#hornPlay:hover {
+  background: var(--acid);
+  color: var(--ink);
+}
+#hornPlay {
+  color: var(--acid);
+  border-color: #d6ff4e70;
+  display: grid;
+  place-items: center;
+}
+#hornPlay svg {
+  width: 16px;
+  height: 16px;
+  stroke: none;
+}
+.hornRow {
+  gap: 7px;
+}
+.hornRow b {
+  min-width: 68px;
+}
+@media (max-width: 970px) {
+  #hud {
+    --radar: clamp(128px, 21vw, 184px);
+  }
+  #carNumber,
+  #honk kbd {
+    display: none;
+  }
+  #picker .samples {
+    gap: 8px;
+  }
+}
+@media (max-width: 640px) {
+  #cityMap {
+    top: 12vh;
+    transform: none;
+    left: 3vw;
+  }
+  #hud #tip {
+    display: none;
+  }
+  #cityMap .mapPanel {
+    width: min(84vw, 327px);
+    max-height: 43vh;
+    padding: 8px 13px 10px;
+  }
+  #whole {
+    width: min(30vh, 100%);
+  }
+  #places button {
+    font-size: 11px;
+    padding: 4px 0;
+  }
+  #cityMap .legend {
+    padding-top: 5px;
+  }
+  #travelTitle {
+    margin: 8px 0 2px;
+  }
+  #picker .samples {
+    gap: 6px;
+  }
+}
+@media (pointer: coarse) {
+  #hud {
+    --offset: calc(5vh + 77px);
+    --radar: clamp(108px, min(26vw, 25vh), 185px);
+  }
+  #honk kbd {
+    display: none;
+  }
+  #cityMap {
+    top: 4vh;
+    transform: none;
+  }
+  #cityMap .mapPanel {
+    max-height: calc(90vh - 82px);
+  }
+  @media (max-aspect-ratio: 1/1) {
+    #cityMap {
+      top: 12vh;
+    }
+    #cityMap .mapPanel {
+      max-height: 43vh;
+    }
+  }
+}
+@media (max-height: 570px) {
+  #hud {
+    --radar: clamp(93px, 27vh, 147px);
+  }
+  #cityMap .mapPanel {
+    padding: 7px 12px 12px;
+  }
+  #cityMap .mapHeading {
+    margin: 0 0 5px;
+  }
+  #cityMap .topLine {
+    margin: 0;
+  }
+  #cityMap #worldCaption {
+    letter-spacing: 1px;
+  }
+  #cityMap .legend {
+    padding-top: 4px;
+  }
+  #cityMap #travelTitle {
+    margin: 6px 0 3px;
+  }
+  #zone {
+    font-size: 10px;
+    padding: 3px 6px;
+  }
+  #whole {
+    width: min(43vh, 100%);
+  }
+}

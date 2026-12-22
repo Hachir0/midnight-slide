@@ -12,6 +12,7 @@ void main(){
 in vec2 uv;
 out vec4 outColor;
 uniform vec3 eye,forward,right,top,lens;
+uniform float climate;
 vec3 viewDir(){
   return normalize(forward+right*((uv.x*2.-1.-lens.z)*lens.x)+top*((uv.y*2.-1.)*lens.y));
 }
@@ -38,7 +39,17 @@ void main(){
   vec2 p=d.xz/(h+.035)*vec2(.082,.18);
   float cloud=texture(noiseMap,p*.24).r*.52+texture(noiseMap,p*.61).r*.26+texture(noiseMap,p*1.35).r*.14+texture(noiseMap,p*4.).r*.08;
   col+=smoothstep(.44,.67,cloud)*vec3(.18,.08,.19)*exp(-h*3.5);
-  vec2 st=vec2(atan(d.z,d.x),asin(d.y))*340.;
+  if(climate>.5){
+ bool snow=climate<1.5, coast=climate>1.5&&climate<2.5;
+ vec3 rim=snow?vec3(.86,.91,.96):coast?vec3(.79,.90,.96):vec3(1.,.663,.392);
+ vec3 topSky=snow?vec3(.24,.51,.81):coast?vec3(.055,.435,.80):vec3(.32,.33,.56);
+ col=mix(rim,topSky,pow(sat(h*1.6),.61));
+ float glow=length(d-normalize(vec3(.29,snow?.25:coast?.48:.175,-1.)));
+ col+=smoothstep(.415,.68,cloud)*vec3(.41,.37,.31)*(snow?.8:.66)*smoothstep(.0,.11,h);
+ col+=vec3(1.,.79,.52)*((1.-smoothstep(.06,.063,glow))+.47*exp(-glow*4.2));
+ outColor=vec4(col,1.);return;
+ }
+ vec2 st=vec2(atan(d.z,d.x),asin(d.y))*340.;
   float star=hash(floor(st));
   col+=smoothstep(.997,1.,star)*max(0.,1.-length(fract(st)-.5)*2.)*smoothstep(.1,.45,h);
   float moon=length(d-normalize(vec3(-.29,.34,-1.)));
@@ -73,7 +84,7 @@ flat in int kind;
 out vec4 outColor;
 uniform vec3 eye,paint;
 uniform sampler2D atlas,shops;
-uniform float facade;
+uniform float facade,climate;
 uniform samplerCube env;
 float sat(float a){
   return clamp(a,0.,1.);
@@ -104,13 +115,25 @@ void main(){
     float fres=pow(1.-sat(dot(v,n)),3.),h=sat(n.y*.7+.38);
     vec3 rim=vec3(.20,.64,1.)*pow(sat(dot(n,normalize(vec3(1.,.3,-.6)))),3.)+vec3(1.,.09,.35)*pow(sat(dot(n,normalize(vec3(-1.,.3,.25)))),4.);
     vec3 key=vec3(.29,.32,.4)*sat(dot(n,normalize(vec3(.4,.8,.55))))+vec3(.195,.202,.274)+h*vec3(.145,.147,.165)+rim*.29;
-    vec3 base=kind==4?paint:C;
+    if(climate>.5){
+  vec3 sunDir=normalize(vec3(.58,.65,-.45));
+  vec3 tint=climate>2.5?vec3(1.,.66,.35):vec3(.84,.93,1.);
+  vec3 skyCol=climate>2.5?vec3(.49,.43,.69):vec3(.26,.58,.88);
+  en=mix(vec3(.035,.045,.065),mix(tint,skyCol,sat(R.y*2.7)),smoothstep(.06,.23,R.y));
+  en+=pow(max(0.,dot(R,sunDir)),98.)*tint*.92;
+  sky=en*.56;
+  rim=tint*pow(sat(dot(n,sunDir)),8.);
+  key=vec3(.38,.435,.5)+vec3(.18)*h+tint*sat(dot(n,sunDir))*.41;
+ }
+ vec3 base=kind==4?paint:C;
     c=base*key+en*(.32+fres*.35)+sky*.085+rim*.13;
     if(kind==4){
+      if(climate<.5)c*=.92;
       c+=vec3(.07,.10,.14)*smoothstep(.19,.29,n.y)*(1.-smoothstep(.3,.38,n.y));
       c*=.75+.25*smoothstep(.22,.88,P.y);
     }
     if(kind==5)c=vec3(.006,.018,.036)+en*(.46+.47*fres)+rim*.11;
+ if(climate>.5&&(kind==4||kind==5))c*=.79+.1*sat(dot(n,v));
     if(kind==6)c=en*1.05+C*key*.33+rim*.22;
     if(kind==7)c=C*key+sky*.054+rim*.04;
     if(kind==8)c=C*key+en*(.17+.28*fres)+rim*.12;
@@ -126,7 +149,16 @@ void main(){
   else{
     c=C*(vec3(.42,.49,.79)+vec3(.32,.23,.26)*max(0.,n.y)+vec3(.10,.015,.05)*n.z);
   }
-  float fog=1.-exp(-max(0.,dist-40.)*.0025);
+  if(climate>.5){
+  bool snow=climate<1.5,sea=climate>1.5&&climate<2.5;
+  float sun=sat(dot(n,normalize(vec3(.53,.73,-.52))));
+  vec3 sunColor=snow?vec3(.99,.88,.73):sea?vec3(1.,.94,.76):vec3(1.,.65,.32);
+  if(kind==0)c=C*(vec3(.52,.61,.765)+sun*sunColor*.51+n.y*.076);
+  vec3 haze=snow?vec3(.82,.886,.98):sea?vec3(.73,.88,.96):vec3(1.,.68,.46);
+  c=mix(c,haze,1.-exp(-max(0.,dist-23.)*(snow?.00282:sea?.0018:.00191)));
+  outColor=vec4(c,1.);return;
+ }
+ float fog=1.-exp(-max(0.,dist-40.)*.0025);
   vec3 haze=mix(vec3(.39,.224,.49),vec3(.11,.14,.32),smoothstep(.0,.47,P.y/dist));
   c=mix(c,haze,fog*(kind==1?.51:.92));
   outColor=vec4(c,1.);
@@ -146,7 +178,17 @@ void main(){
   if(d.y>=-.0001)discard;
   float t=-eye.y/d.y;
   vec3 p=eye+d*t;
-  if(max(abs(p.x),abs(p.z))>532.5){
+  if(climate>.5&&(max(abs(p.x),abs(p.z))>532.5||(climate>1.5&&climate<2.5&&p.x< -421.))){
+ vec3 farCol=climate<1.5?vec3(.86,.90,.96):climate>2.5?vec3(.913,.526,.29):vec3(.069,.52,.65);
+ float wave=texture(noiseMap,p.xz*vec2(.078,.33)).g;
+ if(climate>1.5&&climate<2.5){
+ float ripple=texture(noiseMap,p.xz*vec2(.045,.018)).r;
+ farCol=mix(vec3(.03,.438,.68),vec3(.165,.802,.785),sat(.76*ripple+1.15*(1.-smoothstep(421.,474.,-p.x))));
+ farCol+=.48*smoothstep(.56,.75,wave);
+ }
+ outColor=vec4(mix(farCol,textureLod(mirrorMap,vec2(uv.x,1.-uv.y),3.).rgb,.27),1.);return;
+ }
+ if(max(abs(p.x),abs(p.z))>532.5){
     vec2 waterUV=vec2(uv.x,1.-uv.y);
     vec2 wave=texture(noiseMap,p.xz*vec2(.078,.34)).rg-.5;
     vec3 water=textureLod(mirrorMap,waterUV+wave*vec2(.013,.083),2.6).rgb;
@@ -167,19 +209,37 @@ void main(){
   float fres=pow(1.-abs(d.y),4.);
   vec3 c=vec3(.058,.071,.12)*(.45+g)+mark.rgb*(.17+.53*g)*smoothstep(.05,.46,g);
   c+=refl*(.24+.51*wet+.25*fres)*(.57+.86*g);
-  vec2 delta=x-car.xz;
+  if(climate>.5){
+  vec3 mask=texture(road,x/1066.+.5).rgb;
+  bool snow=climate<1.5,sea=climate>1.5&&climate<2.5;
+  vec3 dirt=snow?vec3(.89,.94,.99):sea?vec3(.58,.69,.32):vec3(.824,.452,.239);
+  dirt*=.66+.48*w+.24*g;
+  if(sea)dirt=mix(dirt,vec3(.95,.83,.62)*(.72+.42*g),smoothstep(402.,433.,max(-x.x,max(abs(x.x),abs(x.y))-51.)+n.r*16.));
+  vec3 asphalt=snow?mix(vec3(.28,.35,.448),vec3(.79,.855,.94),wet):
+    sea?vec3(.285,.32,.356):vec3(.336,.279,.271);
+  asphalt*=.63+.69*g+.12*w;
+  vec3 lane=mix(vec3(.98,.94,.85),vec3(.86,.12,.08),smoothstep(.19,.25,mask.g)*(1.-smoothstep(.26,.31,mask.g)));
+  lane=mix(lane,vec3(1.,.785,.29),smoothstep(.70,.795,mask.g)*(1.-smoothstep(.812,.84,mask.g)));
+  asphalt=mix(asphalt,lane*(.77+.3*g),smoothstep(.03,.20,mask.g));
+  c=mix(dirt,asphalt,smoothstep(.24,.93,mask.r));
+  c*=1.-min(.51,mask.b*.82);
+  c=mix(c,refl,(snow?.145+.28*wet:.056+.14*fres)*mask.r);
+  vec3 light=snow?vec3(.78,.89,.98):sea?vec3(.76,.87,.96):vec3(1.,.68,.46);
+  c=mix(c,light,1.-exp(-max(0.,t-40.)*.0022));
+ }
+ vec2 delta=x-car.xz;
   vec2 a=vec2(dot(delta,axis.zx*vec2(-1.,1.)),dot(delta,axis.xz));
   float ao=length(a/vec2(1.42,2.77));
   c*=.22+.78*smoothstep(.58,1.23,ao);
-  c+=vec3(.05,.47,.56)*exp(-pow(abs(abs(a.x)-.92),2.)*14.)*(1.-smoothstep(1.,1.99,abs(a.y)))*.32;
+  if(climate<.5)c+=vec3(.05,.47,.56)*exp(-pow(abs(abs(a.x)-.92),2.)*14.)*(1.-smoothstep(1.,1.99,abs(a.y)))*.32;
   float tail=length(vec2((abs(a.x)-.69)*2.45,(a.y+2.55)*1.13));
   c+=vec3(1.,.012,.025)*exp(-tail*1.7)*(.4+brake*.55)*(.36+g);
   float beams=1.-smoothstep(.48,1.1,abs(abs(a.x)-.69)/(1.+max(0.,a.y)*.17));
-  c+=vec3(.39,.59,.78)*beams*(1.-smoothstep(3.,20.,a.y))*smoothstep(1.8,3.8,a.y)*(.24+.54*g);
+  if(climate<.5)c+=vec3(.39,.59,.78)*beams*(1.-smoothstep(3.,20.,a.y))*smoothstep(1.8,3.8,a.y)*(.24+.54*g);
   vec2 off=x-buddy.xz;
   vec2 q2=vec2(dot(off,vec2(cos(buddy.y),sin(buddy.y))),dot(off,vec2(sin(buddy.y),-cos(buddy.y))));
   c*=.25+.75*smoothstep(.55,1.22,length(q2/vec2(1.43,2.77)));
-  c+=vec3(.34,.55,.72)*(1.-smoothstep(.5,1.25,abs(abs(q2.x)-.69)/(1.+max(0.,q2.y)*.17)))*(1.-smoothstep(3.,16.,q2.y))*smoothstep(1.8,3.8,q2.y)*(.24+.54*g);
+  if(climate<.5)c+=vec3(.34,.55,.72)*(1.-smoothstep(.5,1.25,abs(abs(q2.x)-.69)/(1.+max(0.,q2.y)*.17)))*(1.-smoothstep(3.,16.,q2.y))*smoothstep(1.8,3.8,q2.y)*(.24+.54*g);
   c+=vec3(.6,.006,.02)*exp(-length(vec2((abs(q2.x)-.69)*2.1,(q2.y+2.55)))*1.8);
   c+=vec3(.027,.027,.048)*smoothstep(12.,97.,t);
   outColor=vec4(c,1.);
@@ -251,8 +311,8 @@ void main(){
   vec3 h=(a+b)*.5,v=(e+f)*.5;
   float da=length(a-b),db=length(e-f);
   c=mix(c,(h+v)*.5,.52*smoothstep(.09,.55,da+db));
-  c+=texture(bloom,uv).rgb*.54;
-  c+=pow(texture(bloom,uv*.996+.002).rgb,vec3(1.4))*.24;
+  c+=texture(bloom,uv).rgb*(climate>.5?.072:.54);
+  c+=pow(texture(bloom,uv*.996+.002).rgb,vec3(1.4))*(climate>.5?.03:.24);
   c=1.08*c-.012;
   c*=1.-.83*dot(d,d);
   c=mix(c,vec3(.014,.025,.063),menu*(1.-smoothstep(.0,.55,uv.x))*.89);

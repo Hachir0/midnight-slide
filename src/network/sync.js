@@ -1,6 +1,6 @@
 "use strict";
 
-// Packets carry sequence, state, pose, velocity, steering, paint, score and tire slip.
+// Packets carry sequence, state, pose, velocity, steering, paint, score, tire slip, race progress and horn events.
 function sendState() {
   if (!netUp) return;
   let p = car,
@@ -22,6 +22,8 @@ function sendState() {
     paintIndex,
     floor(total + combo),
     playing ? p.scrub : 0,
+    ...raceFields(),
+    playing && performance.now() < hornUntil ? hornEvent : 0,
   ];
   let raw = JSON.stringify(values.map((n) => round(n * 1000) / 1000));
   if (link?.readyState === "open" && link.bufferedAmount < 32768) link.send(raw);
@@ -42,7 +44,7 @@ function receive(raw) {
   }
   if (
     !Array.isArray(a) ||
-    a.length !== 15 ||
+    a.length !== 25 ||
     !a.every(Number.isFinite) ||
     a[0] <= remoteSeq ||
     abs(a[2]) > 535 ||
@@ -50,22 +52,33 @@ function receive(raw) {
     a[1] < 0 ||
     a[1] > 2 ||
     !Number.isInteger(a[12]) ||
-    !paints[a[12]]
+    !paints[a[12]] ||
+    !a.slice(15).every((v) => Number.isSafeInteger(v) && v >= 0) ||
+    a[15] >= locationsData.length ||
+    a[16] >= fleet.length * 27 ||
+    a[18] > 4 ||
+    a[19] > routes[a[15]].gates.length ||
+    a[20] > 4000 ||
+    a[21] > 86400000 ||
+    (a[24] !== 0 && (a[24] < 8 || a[24] % 8 >= hornLabels.length))
   )
     return;
   remoteSeq = a[0];
   rxAt = performance.now();
   lastPeerState = a[1];
+  if (!receiveSession(a)) return;
   if (!a[1]) {
     otherCar = latest = null;
     return;
   }
+  if (a[24] && a[1] === 1) hearSignal(a[24], a[2], a[3]);
   latest = {
     x: a[2],
     z: a[3],
     yaw: wrap(a[4]),
-    vx: clamp(a[5], -50, 50),
-    vz: clamp(a[6], -50, 50),
+    style: a[16],
+    vx: clamp(a[5], -105, 105),
+    vz: clamp(a[6], -105, 105),
     r: clamp(a[7], -7, 7),
     turn: clamp(a[8], -0.75, 0.75),
     pitch: clamp(a[9], -0.1, 0.1),
@@ -103,7 +116,8 @@ function updatePeer(dt, now) {
   p.x = mix(p.x, v.x + t * v.vx, s);
   p.z = mix(p.z, v.z + t * v.vz, s);
   p.yaw += wrap(v.yaw + t * v.r - p.yaw) * s;
-  for (let k of ["turn", "brake", "pitch", "roll", "paint", "score", "scrub"]) p[k] = v[k];
+  for (let k of ["vx", "vz", "turn", "brake", "pitch", "roll", "paint", "score", "scrub", "style"])
+    p[k] = v[k];
   let speed = age > 0.4 ? 0 : hypot(v.vx, v.vz);
   p.spin -= (dt * speed) / hub;
   p.rear -= dt * (speed / hub + v.scrub * 45);
@@ -113,7 +127,7 @@ function updatePeer(dt, now) {
     prevW = wheels,
     prevLight = carLights;
   vehiclePose(p);
-  peerModel = { body: bodyMat, wheels, paint: p.paint };
+  peerModel = { body: bodyMat, wheels, paint: p.paint, parts: vehicleMesh(p.style, 1) };
   if (age < 0.4 && p.scrub > 0.14) {
     let u = [-1, 1].map((side) => transform(baseMat, [side * 0.895, 0.022, 1.39]));
     if (!peerSkid || hypot(...sub(peerSkid[0], u[0])) > 0.28) {
@@ -145,8 +159,8 @@ function updatePeer(dt, now) {
 function drawPeer() {
   if (!peerModel) return;
   world.v("paint", co(paints[peerModel.paint]));
-  draw(carMesh, peerModel.body);
-  for (let w of peerModel.wheels) draw(wheelMesh, w);
+  draw(peerModel.parts.body, peerModel.body);
+  for (let w of peerModel.wheels) draw(peerModel.parts.wheel, w);
 }
 function lobbyLabel() {
   let b = $("netBadge");

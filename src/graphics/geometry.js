@@ -197,6 +197,7 @@ function points(cam, arr, glowing, height) {
 }
 function setWorld(cam, carPaint) {
   world.cam(cam);
+  world.f("climate", worldId);
   world.v("paint", carPaint);
   world.tex("atlas", 0, atlas);
   world.tex("shops", 4, shopTex);
@@ -204,6 +205,7 @@ function setWorld(cam, carPaint) {
 }
 function drawSky(cam) {
   sky.cam(cam);
+  sky.f("climate", worldId);
   sky.tex("noiseMap", 0, noise);
   full();
 }

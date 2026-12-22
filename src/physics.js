@@ -94,10 +94,11 @@ function reset() {
     camZ: 0,
   };
   cones = [];
-  for (let s of [-1, 1]) {
-    for (let i = -2; i <= 2; i++) cones.push({ x: s * 12.7, z: i * 19 + 4, a: 0, vx: 0, vz: 0 });
-    for (let i = -2; i <= 2; i++) cones.push({ x: s * 68, z: i * 29 + 6, a: 0, vx: 0, vz: 0 });
-  }
+  if (!worldId)
+    for (let s of [-1, 1]) {
+      for (let i = -2; i <= 2; i++) cones.push({ x: s * 12.7, z: i * 19 + 4, a: 0, vx: 0, vz: 0 });
+      for (let i = -2; i <= 2; i++) cones.push({ x: s * 68, z: i * 29 + 6, a: 0, vx: 0, vz: 0 });
+    }
   camYaw = 0;
   combo = total = runBest = chainTime = kick = side = transition = pop = flash = toastTime = 0;
   multi = 1;
@@ -153,6 +154,9 @@ function hit(nx, nz, depth, offset) {
   }
 }
 function step(dt) {
+  const spec = performanceSpec();
+  const offroad = worldId ? runoff(car.x, car.z) : 0;
+  const surface = [1, 0.78, 1.03, 0.96][worldId] * (1 - offroad * 0.3);
   let p = car,
     go = !!(keys.KeyW || keys.ArrowUp),
     stop = !!(keys.KeyS || keys.ArrowDown),
@@ -198,15 +202,27 @@ function step(dt) {
     gripR = e
       ? 1.05
       : 9.25 - 6.78 * p.drift + counter * 2.35 + (1 - lock) * (assist ? 3.78 : 2.64) * p.drift;
+  let fast = clamp((speed - 16) / 20);
+  let tire = spec.traction * surface * (1 + fast * 0.56 + (raceGrip ? 0.48 : 0));
+  gripF *= tire;
+  gripR *= tire;
+  if (!e)
+    gripR +=
+      p.drift * (fast * (raceGrip ? 4.6 : 1.75) + (setup[modelId][1] - 1) * 1.6 + (raceGrip ? 1.7 : 0));
   let F = gripF * Math.tanh(fSlip * 6.4),
     R = gripR * Math.tanh(rSlip * 6.1);
   let drive =
     p.gas > 0
-      ? accel * max(2.5, 11.8 - 0.167 * speed + p.drift * 1.65)
+      ? accel * (spec.accel + p.drift * 1.4) * (1 - 0.36 * offroad) * (worldId === 1 ? 0.9 : 1)
       : p.gas * max(0, 7.5 + min(0, u) * 0.73);
-  if (braking) drive = -Math.sign(u) * min(abs(u) / dt, 16.5);
+  if (braking) drive = -Math.sign(u) * min(abs(u) / dt, (21 + fast * 6) * surface);
   if (e) drive = -Math.sign(u) * min(abs(u) / dt, 4.2);
-  let resist = 0.0052 * speed + (gas && !braking ? 0.018 : 0.064);
+  const vmax = spec.speed / 3.6;
+  let resist =
+    ((spec.accel - 0.018 * vmax) * speed) / (vmax * vmax) +
+    (gas && !braking ? 0.018 : 0.064) +
+    offroad * (0.33 + speed * 0.006) +
+    p.drift * 0.027;
   let ax = drive * (1 - 0.63 * loose * clamp((speed - 4) / 6)) - F * sin(front),
     ay = (F * cos(front) + R) * (1 - 0.42 * loose);
   if (!gas && !e && !braking) ax -= clamp(u * 3, -1.7, 1.7);
@@ -218,6 +234,7 @@ function step(dt) {
   let gripTurn = (steer * u) / (4.7 + abs(u) * 0.32);
   let weight = max(spinning, clamp((speed + abs(p.r) * 1.2 - 1.6) / 4.5));
   let powerOversteer = steer * p.drift * (e ? 3.9 * rolling : accel * (1.15 + loose * 2.8));
+  if (!e) powerOversteer *= 1 - fast * 0.72;
   let damping = drag * (1 - 0.62 * loose * p.drift);
   let angular = torque * (1 - 0.97 * loose) + powerOversteer - p.r * damping;
   let burnout = e ? 0 : spinning * clamp(1.7 - speed * 0.137) * accel * lock;
@@ -284,7 +301,8 @@ function step(dt) {
     clamp((wheelSpeed - 1) * 0.19 + (p.hand ? 0.64 : 0) + p.drift * accel * 0.27) *
     clamp((p.speed + rate * 1.6 - 1.5) / 4);
   let backing = p.u < -0.5 && !go && rate < 1.6;
-  let gear = backing ? -1 : 1 + floor(max(0, (p.speed * 3.6 - 43) / 34) + 0.74);
+  let gear = backing ? -1 : 1 + floor(max(0, (p.speed * 3.6 - 56) / 41) + 0.74);
+  gear = min(8, gear);
   p.gear = gear;
   let rev =
     1100 + (p.speed * 491) / (1 + max(0, gear - 1) * 0.84) + abs(p.gas) * 1300 + p.drift * accel * 3350;

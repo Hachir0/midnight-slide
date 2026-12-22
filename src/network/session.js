@@ -27,6 +27,7 @@ let stream = null,
   lastPeerState = 0;
 function openSheet(id) {
   if (dialog) return;
+  hideMap();
   returnMode = mode;
   dialog = id;
   focusGame();
@@ -61,7 +62,7 @@ function connectionUI() {
   $("cancelPair").textContent = netUp || stream ? "Отключиться" : "Начать заново";
   $("goPair").hidden = !netUp && !relay;
   $("fallback").hidden = netUp || relay;
-  $("goPair").textContent = relay && !stream ? "Войти в комнату" : "Выехать в город";
+  $("goPair").textContent = relay && !stream ? "Войти в комнату" : "Выехать";
   $("protocol").textContent = lanOnly
     ? "В одной сети Wi-Fi или LAN обменяйтесь двумя кодами. Внешний сервер не используется."
     : "Оба откройте этот HTML. Создай заезд, передай код другу и вставь его ответ. Для прямой связи используется STUN Cloudflare. Коды могут содержать IP-адреса, отправляйте их только друг другу.";
@@ -78,19 +79,24 @@ function showNet() {
   openSheet("pair");
   connectionUI();
   if (netUp)
-    note(
-      "Связь установлена. Нажмите «Выехать в город» каждый на своём ПК. Машина друга отмечена голубым.",
-    );
+    note("Связь установлена. Нажмите «Выехать» каждый на своём ПК. Для дуэли нажмите G во время езды.");
 }
 function networkReady() {
+  if (race || invite) endRace();
+  halfDelay = peerClock = 0;
+  closedRace = 0;
   netUp = true;
+  heardEvent = 0;
+  hornUntil = 0;
+  lastDistant = -1000;
   connectedSince = performance.now();
   flow = "";
   connectionUI();
-  note("Вы в одной комнате. Оба нажмите «Выехать в город». Друг отмечен голубым на карте.");
+  note("Вы в одной комнате. Оба нажмите «Выехать». Для дуэли нажмите G во время езды.");
   if (mode === "play") info("Друг подключился");
 }
 function disconnect(msg = "") {
+  if (race?.duo || invite) endRace();
   netUp = false;
   flow = "";
   remoteSeq = -1;
@@ -117,11 +123,11 @@ function chooseMethod(local) {
   connectionUI();
 }
 function encode(c) {
-  return "MS2." + (lanOnly ? "L" : "I") + "." + (c.type === "offer" ? "A" : "B") + "." + btoa(c.sdp);
+  return "MS31." + (lanOnly ? "L" : "I") + "." + (c.type === "offer" ? "A" : "B") + "." + btoa(c.sdp);
 }
 function decode(wanted) {
   let parts = $("inCode").value.replace(/\s+/g, "").split(".");
-  if (parts.length !== 4 || parts[0] !== "MS2" || parts[2] !== wanted)
+  if (parts.length !== 4 || parts[0] !== "MS31" || parts[2] !== wanted)
     throw Error(
       "Нужен полный код " + (wanted === "A" ? "приглашения" : "ответа") + " из этой версии игры.",
     );
@@ -157,14 +163,14 @@ function makePeer(isGuest) {
   });
   pc = conn;
   netRole = isGuest ? 1 : 0;
-  if (isGuest && read("paint", null) === null) {
+  if (isGuest && read("paint", null) === null && modelId === 0) {
     paintIndex = 4;
     settings();
   }
   conn.onconnectionstatechange = () => {
     if (conn !== pc) return;
     if (conn.connectionState === "failed")
-      disconnect("Прямая связь недоступна. Попробуйте комплект LAN через виртуальную сеть.");
+      disconnect("Прямая связь недоступна. Запустите LAN-комнату через Radmin VPN или Tailscale.");
     if (conn.connectionState === "disconnected") note("Связь прервалась, ждём восстановления…");
     if (conn.connectionState === "connected" && netUp) note("Связь установлена.");
   };
@@ -262,7 +268,7 @@ function beginRelay() {
   note("Ждём второго игрока. Ссылку для друга показывает окно сервера.");
   source.addEventListener("seat", (ev) => {
     netRole = Number(ev.data);
-    if (netRole === 1 && read("paint", null) === null) paintIndex = 4;
+    if (netRole === 1 && read("paint", null) === null && modelId === 0) paintIndex = 4;
     settings();
   });
   source.addEventListener("online", () => {

@@ -6,7 +6,7 @@
       name="viewport"
       content="width=device-width, initial-scale=1, maximum-scale=1,user-scalable=no"
     />
-    <title>Midnight Slide • Город 2.0.1</title>
+    <title>Midnight Slide • World Tour 3.1</title>
     <link rel="stylesheet" href="src/style.css" />
   </head>
   <body>
@@ -36,7 +36,12 @@
           <div class="brand">
             <i class="stripes"></i>
             BAY 09
-            <span>ТОКИЙСКИЙ ЗАЛИВ</span>
+            <button id="chooseMap" title="Выбрать локацию">
+              <svg viewBox="0 0 24 24">
+                <path d="M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13Z" />
+                <circle cx="12" cy="9" r="3" /></svg
+              ><b id="mapTitle">Токийский залив</b><i>⌄</i>
+            </button>
           </div>
           <div class="icons">
             <button class="icon audio" title="Звук · M">
@@ -51,22 +56,34 @@
           </div>
         </div>
         <div id="title">
-          <div class="small">Ночной город · Свободный дрифт</div>
+          <div class="small" id="climate">Ночной город · Свободный дрифт</div>
           <h1>
             MIDNIGHT
             <span>SLIDE</span>
           </h1>
-          <button id="start" class="btn" title="Начать заезд · Enter">
-            Выехать
-            <svg><use href="#right" /></svg>
-          </button>
-          <button id="duo" class="btn">
-            <span id="duoName">С другом</span>
-            <svg viewBox="0 0 24 24">
-              <circle cx="9" cy="8" r="3" />
-              <path d="M2 20c0-7 14-7 14 0M16 5a3 3 0 0 1 0 6m2 4q4 1 4 5" />
-            </svg>
-          </button>
+          <div id="actions">
+            <button id="start" class="btn" title="Начать заезд · Enter">
+              Выехать
+              <svg><use href="#right" /></svg>
+            </button>
+            <button id="raceMenu" class="btn">
+              Гонка
+              <svg viewBox="0 0 24 24">
+                <path d="M4 22V3m0 1c6-4 9 4 16 0v11c-7 4-10-4-16 0" />
+                <path fill="currentColor" stroke="none" d="M5 4h5v5H5zm5 5h5v5h-5zm5-3h5v5h-5z" />
+              </svg>
+            </button>
+            <button id="duo" class="btn">
+              <span id="duoName">С другом</span>
+              <svg viewBox="0 0 24 24">
+                <circle cx="9" cy="8" r="3" />
+                <path d="M2 20c0-7 14-7 14 0M16 5a3 3 0 0 1 0 6m2 4q4 1 4 5" />
+              </svg>
+            </button>
+            <button id="garageOpen" class="btn">
+              Тюнинг <svg><use href="#settings" /></svg>
+            </button>
+          </div>
         </div>
         <div class="bottom">
           <div class="controls">
@@ -90,10 +107,50 @@
               Карта
             </div>
           </div>
-          <div class="paint">
-            <span class="caption">Кузов</span>
-            <div class="samples" id="samples"></div>
+          <div id="picker">
+            <div class="vehicleLine">
+              <small id="carNumber" class="caption"></small>
+              <button id="prevCar" aria-label="Предыдущая машина">‹</button
+              ><button id="carName" title="Открыть тюнинг"></button
+              ><button id="nextCar" aria-label="Следующая машина">›</button>
+            </div>
+            <div class="paint">
+              <span class="caption">Кузов</span>
+              <div class="samples" id="samples"></div>
+            </div>
           </div>
+        </div>
+      </section>
+      <section id="garage" hidden>
+        <div class="tuneSheet">
+          <div class="topLine">
+            <span class="caption green">BAY 09 / Тюнинг</span
+            ><button id="garageClose" class="dismiss" aria-label="В меню">×</button>
+          </div>
+          <h2 id="modelTitle"></h2>
+          <div id="carStats"></div>
+          <div id="tuneRows"></div>
+          <div class="partRow hornRow">
+            <span>Клаксон</span><button id="hornPrev" aria-label="Предыдущий клаксон">‹</button
+            ><b id="hornName"></b><button id="hornNext" aria-label="Следующий клаксон">›</button>
+            <button id="hornPlay" title="Прослушать">
+              <svg viewBox="0 0 24 24"><path fill="currentColor" d="M7 4L20 12 7 20Z" /></svg>
+            </button>
+          </div>
+          <div id="finishColors"></div>
+          <button id="garageDone" class="action">Готово</button>
+        </div>
+        <span class="orbitHelp">Потяни мышью, чтобы осмотреть машину</span>
+      </section>
+      <section class="veil" id="locations" hidden>
+        <div class="panel locPanel">
+          <div class="topLine">
+            <span class="caption green">World tour / 04</span
+            ><button class="dismiss" id="closeLoc" aria-label="Закрыть">×</button>
+          </div>
+          <h2>Выбор карты</h2>
+          <div id="destinations"></div>
+          <p id="locHelp" class="help"></p>
         </div>
       </section>
       <section id="hud" hidden>
@@ -110,6 +167,14 @@
             </div>
           </div>
           <div class="icons">
+            <button id="honk" class="icon" aria-label="Клаксон · H">
+              <svg viewBox="0 0 24 24">
+                <path
+                  d="M4 10h5l7-5v14l-7-5H4zM9 10v4M16 4v16M4 10a2.1 2.1 0 1 0 0 4M19 11h3M19 7l2-2M19 15l2 2M8 14l2 5H7l-2-5"
+                /></svg
+              ><kbd>H</kbd>
+            </button>
+            <button id="raceQuick" title="Гонка · G">Гонка <kbd>G</kbd></button>
             <button class="icon audio" title="Звук · M">
               <svg><use href="#speaker" /></svg>
             </button>
@@ -127,14 +192,21 @@
           </div>
           <div id="timer"><div id="fill"></div></div>
         </div>
+        <div id="raceHud" hidden>
+          <div><span id="raceStep"></span><strong id="elapsed"></strong></div>
+          <b id="needle">↑</b>
+          <div><span id="gap"></span><strong id="distance"></strong></div>
+        </div>
+        <div id="raceHint" hidden></div>
+        <div id="goCount" class="display" hidden></div>
         <div id="toast"></div>
-        <div id="tip">Tab — карта города · Пробел — ручник · R — на старт</div>
+        <div id="tip">H — клаксон · Tab — карта · G — гонка · R — на старт</div>
         <button id="zone">
           <kbd>Tab</kbd>
           <span id="zoneName">Карта</span>
         </button>
         <button id="netBadge" hidden></button>
-        <canvas id="map" width="360" height="360"></canvas>
+        <canvas id="map" width="600" height="600" title="Открыть карту · Tab"></canvas>
         <div id="dial">
           <div id="rev"><i></i></div>
           <div class="speedrow">
@@ -153,6 +225,25 @@
           <button data-code="Space">Ручник</button>
           <button data-code="KeyS">▼</button>
           <button data-code="KeyW">▲</button>
+        </div>
+      </section>
+      <aside id="challenge" hidden>
+        <div><b id="challengeTitle"></b><small id="challengeDetail"></small></div>
+        <button id="acceptRace" class="action">Принять · G</button
+        ><button id="noRace" class="dismiss" aria-label="Отменить">×</button>
+      </aside>
+      <section class="veil" id="raceLobby" hidden>
+        <div class="panel">
+          <div class="topLine">
+            <span id="raceLabel" class="caption green"></span
+            ><button id="raceClose" class="dismiss" aria-label="Закрыть">×</button>
+          </div>
+          <h2 id="raceTitle"></h2>
+          <canvas width="680" height="305" id="raceDiagram"></canvas>
+          <div id="raceSummary"></div>
+          <p id="raceInfo" class="help"></p>
+          <button class="action" id="raceGo"></button
+          ><button class="secondary" id="raceExit">Свободная езда</button>
         </div>
       </section>
       <section id="pause" hidden>
@@ -174,6 +265,11 @@
             Звук · M
             <button id="audio"></button>
           </div>
+          <label class="row" for="volume"
+            >Громкость<input id="volume" type="range" min="0" max="100" step="1" /><output
+              id="volText"
+            ></output
+          ></label>
           <div class="row">
             Музыка
             <button id="music"></button>
@@ -187,6 +283,7 @@
             <strong class="green" id="high"></strong>
           </div>
           <p class="help">
+            Зажми кнопку мыши для обзора, крути колесо для зума. V сбрасывает камеру. G открывает гонку.
             Разгонись на W, зажми A или D и на полсекунды нажми пробел. Держи газ и поворот для вращения
             на месте. Чтобы поймать занос, отпусти газ и поверни руль в обратную сторону. Разворот на
             360° даёт 750 очков.
@@ -242,33 +339,33 @@
             <p class="help">
               Оба откройте одну версию игры в Chrome или Edge, выберите одинаковый режим и обменяйтесь
               новыми кодами. Если это не помогло, подключитесь к одной сети Radmin VPN или Tailscale.
-              Организатору нужно
-              <a class="green" href="https://github.com/Hachir0/midnight-slide/releases/latest/download/Midnight-Slide-LAN.zip" target="_blank" rel="noopener noreferrer">скачать комплект LAN</a>,
-              распаковать архив и запустить Start-LAN.cmd на Windows с Node.js 20+.
-              Выберите адаптер VPN и откройте каждый свою ссылку из окна сервера. Коды не нужны.
+              Организатору понадобится LAN-архив версии 3.1 и Node.js 20+. Распакуйте архив и запустите
+              Start-LAN.cmd на Windows. Выберите адаптер VPN и откройте каждый свою ссылку из окна
+              сервера. Коды не нужны.
             </p>
           </details>
         </div>
       </section>
-      <section class="veil" id="cityMap" hidden>
+      <section id="cityMap" hidden>
         <div class="panel mapPanel">
           <div class="topLine">
-            <span class="caption green">BAY 09 / Токийский залив</span>
+            <span class="caption green" id="worldCaption"></span>
             <button class="dismiss" id="closeMap" title="Вернуться · Tab">×</button>
           </div>
-          <h2>Карта города</h2>
+          <div class="mapHeading">
+            <span><i></i>В движении</span><button id="mapSwap">Сменить карту ↗</button>
+          </div>
           <div class="mapGrid">
             <div>
-              <canvas id="whole" width="740" height="740"></canvas>
+              <canvas id="whole" width="880" height="880"></canvas>
               <div class="legend">
-                <span>● Ты</span>
-                <span id="peerKey">● Друг</span>
+                <span>▲ Ты</span><span id="mapMeters"></span> <span id="peerKey">▲ Друг</span
+                ><button id="meet" hidden>К другу ↗</button>
               </div>
             </div>
             <div>
-              <div class="caption">Быстрое перемещение</div>
+              <div class="caption" id="travelTitle">Быстрое перемещение</div>
               <div id="places"></div>
-              <button id="meet" class="secondary" hidden>К другу</button>
             </div>
           </div>
         </div>
@@ -288,14 +385,23 @@
     <script src="src/world/arena.js"></script>
     <script src="src/world/city.js"></script>
     <script src="src/graphics/coupe.js"></script>
+    <script src="src/fleet.js"></script>
     <script src="src/physics.js"></script>
     <script src="src/state.js"></script>
+    <script src="src/world/routes.js"></script>
+    <script src="src/world/scenery.js"></script>
+    <script src="src/graphics/models.js"></script>
+    <script src="src/graphics/japan.js"></script>
     <script src="src/graphics/frame.js"></script>
     <script src="src/network/session.js"></script>
     <script src="src/network/sync.js"></script>
     <script src="src/navigation.js"></script>
     <script src="src/audio.js"></script>
+    <script src="src/horns.js"></script>
+    <script src="src/radar.js"></script>
     <script src="src/interface.js"></script>
+    <script src="src/garage.js"></script>
+    <script src="src/race.js"></script>
     <script src="src/main.js"></script>
   </body>
 </html>

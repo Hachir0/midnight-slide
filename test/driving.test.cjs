@@ -9,12 +9,16 @@ const path = require("node:path");
 // Run the production simulation without the DOM, audio device or WebGL.
 function simulation() {
   const context = vm.createContext({ impact() {}, storeSetting() {} });
-  for (const file of ["math", "world/arena", "world/city", "graphics/coupe", "physics"]) {
+  for (const file of ["math", "world/arena", "world/city", "graphics/coupe", "fleet", "physics"]) {
     const filename = path.join(__dirname, "..", "src", file + ".js");
     vm.runInContext(fs.readFileSync(filename, "utf8"), context, { filename });
   }
   return vm.runInContext(
     `({
+    count:fleet.length,
+    choose(i, stage, tires=1) {
+     modelId=i;setup[i][0]=stage;setup[i][1]=tires;reset();car.x=-512;car.z=478;
+    },
     drive(frames, buttons) {
       keys = buttons;
       for (let i = 0; i < frames; i++) step(1 / 120);
@@ -29,7 +33,7 @@ function simulation() {
 test("straight-line acceleration in the drift park", () => {
   const sim = simulation();
   const car = sim.drive(240, { KeyW: true });
-  assert.ok(car.speed * 3.6 > 60 && car.speed * 3.6 < 80);
+  assert.ok(car.speed * 3.6 > 76 && car.speed * 3.6 < 86);
   assert.equal(car.x, 0);
   assert.equal(car.score, 0);
 });
@@ -64,4 +68,16 @@ test("a solid block stops the front of the car", () => {
   const car = sim.drive(480, { KeyW: true });
   assert.ok(car.z >= 17 && car.z < 20);
   assert.ok(car.speed < 2);
+});
+
+test("each stock car passes 200 km/h on the waterfront and Stage 2 raises its speed", () => {
+  const sim = simulation();
+  for (let i = 0; i < sim.count; i++) {
+    sim.choose(i, 0);
+    const stock = sim.drive(1200, { KeyW: true }).speed;
+    sim.choose(i, 2);
+    const tuned = sim.drive(1200, { KeyW: true }).speed;
+    assert.ok(stock * 3.6 > 200);
+    assert.ok(tuned > stock + 4);
+  }
 });

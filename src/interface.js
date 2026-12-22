@@ -1,77 +1,6 @@
 "use strict";
 
 // HUD, mini-map, garage, keyboard and touch events.
-const map = $("map").getContext("2d");
-function minimap() {
-  let c = map,
-    p = car;
-  c.clearRect(0, 0, 360, 360);
-  c.save();
-  c.translate(180, 180);
-  function disc(x, y, r, color) {
-    c.beginPath();
-    c.arc(x, y, r, 0, T);
-    c.fillStyle = color;
-    c.fill();
-  }
-  disc(0, 0, 171, "#05091caf");
-  c.strokeStyle = "#e3edff60";
-  c.lineWidth = 2;
-  c.stroke();
-  c.clip();
-  let direction = camMode === 2 ? p.yaw : camYaw;
-  c.rotate(-direction);
-  c.scale(1.12, 1.12);
-  c.translate(-p.x, -p.z);
-  c.fillStyle = "#b8c5ef18";
-  c.fillRect(-532, -532, 1064, 1064);
-  c.lineWidth = 2.1;
-  c.strokeStyle = "#e1ecffbb";
-  c.strokeRect(-532, -532, 1064, 1064);
-  for (let [x, z, w, d, k] of blocks) {
-    c.fillStyle = "#19203e";
-    c.fillRect(x - w, z - d, w * 2, d * 2);
-    c.strokeStyle = "#596780";
-    c.strokeRect(x - w, z - d, w * 2, d * 2);
-  }
-  for (let [x, z, r, col] of islands) {
-    disc(x, z, r, "#" + col.toString(16).padStart(6, "0"));
-    if (r > 1.6) disc(x, z, r - 1.6, "#162040");
-  }
-  if (arcLeader && arcAmount > 0.06) {
-    let [x, z, r] = arcLeader;
-    c.beginPath();
-    c.arc(x, z, r + 4, -PI / 2, -PI / 2 + arcAmount * T);
-    c.lineWidth = 2.4;
-    c.strokeStyle = "#d0ff36";
-    c.stroke();
-  }
-  if (otherCar) {
-    let x = otherCar.x - p.x,
-      z = otherCar.z - p.z,
-      h = clamp(hypot(x, z), 25, 138) / (hypot(x, z) || 1);
-    disc(p.x + x * h, p.z + z * h, 10, "#0e2036");
-    disc(p.x + x * h, p.z + z * h, 7, "#58eeff");
-  }
-  for (let s of skids.slice(-102)) disc(s[0][0], s[0][2], 0.96, "#ffffff3b");
-  c.restore();
-  c.save();
-  c.translate(180, 180);
-  c.rotate(p.yaw - direction);
-  c.translate(-180, -180);
-  c.beginPath();
-  c.moveTo(180, 159);
-  c.lineTo(195, 199);
-  c.lineTo(180, 192);
-  c.lineTo(165, 199);
-  c.closePath();
-  c.fillStyle = "#d0ff36";
-  c.fill();
-  c.strokeStyle = "#131527";
-  c.lineWidth = 2;
-  c.stroke();
-  c.restore();
-}
 let txt = (id, t) => {
     if ($(id).textContent !== String(t)) $(id).textContent = t;
   },
@@ -105,10 +34,14 @@ function hud() {
   $("hud").classList.toggle("hit", flash > 0);
   $("tip").hidden = rideTime > 6 || combo > 0 || p.speed > 13;
   txt("toast", toastTime > 0 ? toast : "");
-  minimap();
+  if (mapOpen) renderMap();
+  else minimap();
+  raceHUD();
 }
 function settings() {
   let flag = (b) => (b ? "Вкл" : "Выкл");
+  $("volume").value = volume;
+  txt("volText", volume + "%");
   txt("audio", flag(sound));
   txt("music", flag(music));
   txt("assist", assist ? "Лёгкая" : "Выкл");
@@ -118,17 +51,20 @@ function settings() {
   document
     .querySelectorAll(".audio use")
     .forEach((e) => e.setAttribute("href", sound ? "#speaker" : "#muted"));
-  document.querySelectorAll(".samples button").forEach((el, i) => {
+  document.querySelectorAll("#samples button").forEach((el, i) => {
     el.classList.toggle("selected", paintIndex === i);
     el.setAttribute("aria-pressed", paintIndex === i);
   });
 }
 function focusGame() {
   document.activeElement?.blur();
+  drag = null;
   keys = {};
   document.querySelectorAll(".down").forEach((e) => e.classList.remove("down"));
 }
 function start() {
+  if (tuning) showGarage(false);
+  resetView();
   initAudio();
   orbit = wrap(orbit);
   raised = 0;
@@ -146,6 +82,7 @@ function start() {
 }
 let pausedFrom;
 function pause() {
+  hideMap();
   if (mode === "pause") {
     mode = pausedFrom;
     $("pause").hidden = true;
@@ -165,18 +102,27 @@ function pause() {
   audio();
 }
 function back() {
+  hideMap();
+  endRace();
+  resetView();
   bank();
   orbit = 0;
   raised = 0;
   mode = "menu";
   entry = 0;
   reset();
+  if (worldId) spawnPoint();
   $("pause").hidden = $("hud").hidden = true;
   $("menu").hidden = false;
   focusGame();
   audio();
 }
 function restart() {
+  if (drivingRace()) {
+    raceReset();
+    return;
+  }
+  resetView();
   raised = 0;
   bank();
   reset();
@@ -187,12 +133,17 @@ function restart() {
 }
 function toggleAudio() {
   sound = !sound;
+  if (sound && !volume) {
+    volume = 45;
+    storeSetting("volume", volume);
+  }
   storeSetting("audio", sound);
   initAudio();
   settings();
   audio();
 }
 function cycleCamera() {
+  resetView();
   camMode = (camMode + 1) % 3;
   storeSetting("cam", camMode);
   settings();
@@ -240,6 +191,7 @@ paints.forEach((v, i) => {
   b.onclick = () => {
     paintIndex = i;
     storeSetting("paint", i);
+    storeSetting("color" + slotKey(modelId), i);
     settings();
   };
   $("samples").append(b);
@@ -258,10 +210,42 @@ for (let b of document.querySelectorAll("[data-code]")) {
 }
 addEventListener("keydown", (e) => {
   let k = e.code;
+  if (mapOpen && k === "Escape") {
+    e.preventDefault();
+    hideMap();
+    return;
+  }
+  if (tuning && k === "KeyH") {
+    if (!e.repeat) previewHorn();
+    return;
+  }
+  if (tuning) {
+    if (k === "Escape" || k === "Enter") showGarage(false);
+    return;
+  }
+  if (k === "KeyH" && mode === "play") {
+    if (!e.repeat) honk();
+    return;
+  }
+  if (!dialog && mode === "menu" && (k === "ArrowLeft" || k === "ArrowRight")) {
+    e.preventDefault();
+    if (!e.repeat) changeCar(k === "ArrowLeft" ? -1 : 1);
+    return;
+  }
+  if (e.target.type === "range" && k.startsWith("Arrow")) return;
+  if (k === "KeyG" && !dialog && !e.repeat && mode !== "pause") {
+    raceAction();
+    return;
+  }
+  if (k === "KeyV") {
+    resetView();
+    orbit = 0;
+  }
   if (dialog) {
-    if (k === "Escape" || (dialog === "cityMap" && k === "Tab")) {
+    if (k === "Escape") {
       e.preventDefault();
-      closeSheet();
+      if (dialog === "raceLobby") dismissLobby();
+      else closeSheet();
     }
     return;
   }
@@ -296,7 +280,8 @@ addEventListener("keydown", (e) => {
 });
 addEventListener("keyup", (e) => (keys[e.code] = false));
 function lose() {
-  if (mode === "play") pause();
+  if (mode === "play" && !drivingRace()) pause();
+  drag = null;
   keys = {};
 }
 addEventListener("blur", () => {
@@ -311,19 +296,6 @@ addEventListener("pagehide", () => {
   if (combo > best) storeSetting("chain", floor(combo));
 });
 let drag = null;
-cv.addEventListener("pointerdown", (e) => {
-  if (mode === "menu") {
-    drag = e.clientX;
-    cv.setPointerCapture(e.pointerId);
-  }
-});
-cv.addEventListener("pointermove", (e) => {
-  if (drag !== null && mode === "menu") {
-    orbit = wrap(orbit - (e.clientX - drag) * 0.009);
-    drag = e.clientX;
-  }
-});
-cv.addEventListener("lostpointercapture", () => (drag = null));
 function adjust() {
   resize();
   if (mode === "pause") {

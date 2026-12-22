@@ -65,7 +65,9 @@ test("a private room admits two players and forwards valid states", { timeout: 8
   const duplicate = await connect(host);
   assert.match(await duplicate(), /event: busy/);
 
-  const state = [1, 1, 0, 45, 0, 0, -18, 0, 0, 0, 0, 0, 2, 750, 0.5];
+  const state = [
+    1, 1, 0, 45, 0, 0, -18, 0, 0, 0, 0, 0, 2, 750, 0.5, 1, 84, 16, 3, 0, 3250, 0, 5320, 5000, 13,
+  ];
   async function send(url, data, from = origin) {
     const res = await fetch(url + "state", {
       method: "POST",
