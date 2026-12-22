@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1,user-scalable=no"
+    />
+    <title>Midnight Slide • Город 2.0</title>
+    <link rel="stylesheet" href="src/style.css" />
+  </head>
+  <body>
+    <canvas id="view" title=""></canvas>
+    <svg style="position: absolute; width: 0; height: 0">
+      <defs>
+        <symbol id="settings" viewBox="0 0 24 24">
+          <path d="M3 6h6m4 0h8M3 18h10m4 0h4M3 12h2m4 0h12" />
+          <circle cx="11" cy="6" r="2" />
+          <circle cx="7" cy="12" r="2" />
+          <circle cx="15" cy="18" r="2" />
+        </symbol>
+        <symbol id="speaker" viewBox="0 0 24 24">
+          <path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 5q7 7 0 14" />
+        </symbol>
+        <symbol id="muted" viewBox="0 0 24 24">
+          <path d="M3 9h4l5-4v14l-5-4H3zM16 10l5 5m0-5-5 5" />
+        </symbol>
+        <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5" /></symbol>
+        <symbol id="right" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7" /></symbol>
+        <symbol id="stop" viewBox="0 0 24 24"><path stroke-width="4" d="M8 6v12m8-12v12" /></symbol>
+      </defs>
+    </svg>
+    <div id="ui">
+      <section id="menu">
+        <div class="topbar">
+          <div class="brand">
+            <i class="stripes"></i>
+            BAY 09
+            <span>ТОКИЙСКИЙ ЗАЛИВ</span>
+          </div>
+          <div class="icons">
+            <button class="icon audio" title="Звук · M">
+              <svg><use href="#speaker" /></svg>
+            </button>
+            <button class="icon full" title="На весь экран · F">
+              <svg><use href="#expand" /></svg>
+            </button>
+            <button class="icon options" title="Настройки">
+              <svg><use href="#settings" /></svg>
+            </button>
+          </div>
+        </div>
+        <div id="title">
+          <div class="small">Ночной город · Свободный дрифт</div>
+          <h1>
+            MIDNIGHT
+            <span>SLIDE</span>
+          </h1>
+          <button id="start" class="btn" title="Начать заезд · Enter">
+            Выехать
+            <svg><use href="#right" /></svg>
+          </button>
+          <button id="duo" class="btn">
+            <span id="duoName">С другом</span>
+            <svg viewBox="0 0 24 24">
+              <circle cx="9" cy="8" r="3" />
+              <path d="M2 20c0-7 14-7 14 0M16 5a3 3 0 0 1 0 6m2 4q4 1 4 5" />
+            </svg>
+          </button>
+        </div>
+        <div class="bottom">
+          <div class="controls">
+            <div class="key">
+              <kbd>W</kbd>
+              <kbd>A</kbd>
+              <kbd>S</kbd>
+              <kbd>D</kbd>
+              Езда
+            </div>
+            <div class="key">
+              <kbd>Space</kbd>
+              Ручник
+            </div>
+            <div class="key">
+              <kbd>C</kbd>
+              Камера
+            </div>
+            <div class="key">
+              <kbd>Tab</kbd>
+              Карта
+            </div>
+          </div>
+          <div class="paint">
+            <span class="caption">Кузов</span>
+            <div class="samples" id="samples"></div>
+          </div>
+        </div>
+      </section>
+      <section id="hud" hidden>
+        <div class="topbar">
+          <div class="topScore">
+            <i class="stripes"></i>
+            <div>
+              <div class="label">Заезд</div>
+              <strong id="score">0</strong>
+            </div>
+            <div>
+              <div class="label green">Рекорд</div>
+              <strong id="best">0</strong>
+            </div>
+          </div>
+          <div class="icons">
+            <button class="icon audio" title="Звук · M">
+              <svg><use href="#speaker" /></svg>
+            </button>
+            <button class="icon options" title="Пауза · Esc">
+              <svg><use href="#stop" /></svg>
+            </button>
+          </div>
+        </div>
+        <div id="peerMarker" hidden></div>
+        <div id="combo">
+          <div id="angle" class="caption"></div>
+          <div class="display">
+            <span id="points"></span>
+            <span class="green" id="mult"></span>
+          </div>
+          <div id="timer"><div id="fill"></div></div>
+        </div>
+        <div id="toast"></div>
+        <div id="tip">Tab — карта города · Пробел — ручник · R — на старт</div>
+        <button id="zone">
+          <kbd>Tab</kbd>
+          <span id="zoneName">Карта</span>
+        </button>
+        <button id="netBadge" hidden></button>
+        <canvas id="map" width="360" height="360"></canvas>
+        <div id="dial">
+          <div id="rev"><i></i></div>
+          <div class="speedrow">
+            <div id="speed" class="display"></div>
+            <div>
+              <div id="gear" class="green"></div>
+              <div class="label">КМ/Ч</div>
+            </div>
+          </div>
+        </div>
+        <div class="touch left">
+          <button data-code="KeyA">◀</button>
+          <button data-code="KeyD">▶</button>
+        </div>
+        <div class="touch right">
+          <button data-code="Space">Ручник</button>
+          <button data-code="KeyS">▼</button>
+          <button data-code="KeyW">▲</button>
+        </div>
+      </section>
+      <section id="pause" hidden>
+        <div class="panel">
+          <h2 id="heading">Пауза</h2>
+          <div class="row">
+            Помощь в заносе
+            <button id="assist"></button>
+          </div>
+          <div class="row">
+            Камера · C
+            <button id="cam"></button>
+          </div>
+          <div class="row">
+            Графика
+            <button id="quality"></button>
+          </div>
+          <div class="row">
+            Звук · M
+            <button id="audio"></button>
+          </div>
+          <div class="row">
+            Музыка
+            <button id="music"></button>
+          </div>
+          <div class="row">
+            Играть вдвоём
+            <button id="netOptions">Подключение</button>
+          </div>
+          <div class="row">
+            Лучшая серия
+            <strong class="green" id="high"></strong>
+          </div>
+          <p class="help">
+            Разгонись на W, зажми A или D и на полсекунды нажми пробел. Держи газ и поворот для вращения
+            на месте. Чтобы поймать занос, отпусти газ и поверни руль в обратную сторону. Разворот на
+            360° даёт 750 очков.
+          </p>
+          <button class="btn" id="resume">Продолжить</button>
+          <footer>
+            <button class="full">На весь экран · F</button>
+            <button id="leave">В гараж</button>
+          </footer>
+        </div>
+      </section>
+      <section class="veil" id="pair" hidden>
+        <div class="panel pairPanel">
+          <div class="topLine">
+            <span class="caption green">BAY 09 / 2 игрока</span>
+            <button class="dismiss" id="closePair" title="Закрыть">×</button>
+          </div>
+          <h2>Играть вдвоём</h2>
+          <div id="directBox">
+            <div class="bar" id="transport">
+              <button id="wan" class="selected">Интернет</button>
+              <button id="lan">Локальная сеть</button>
+            </div>
+            <p class="help" id="protocol"></p>
+            <div id="setupButtons" class="sideRow">
+              <button class="action" id="host">Создать заезд</button>
+              <button class="secondary" id="join">Ввести код</button>
+            </div>
+            <div id="outWrap" hidden>
+              <label class="caption" id="outLabel" for="outCode"></label>
+              <div class="sideRow">
+                <textarea spellcheck="false" readonly id="outCode" rows="2"></textarea>
+                <button class="secondary" id="copy">Копировать</button>
+              </div>
+            </div>
+            <div id="inWrap" hidden>
+              <label class="caption" id="inLabel" for="inCode"></label>
+              <textarea
+                id="inCode"
+                placeholder="Вставь код целиком"
+                spellcheck="false"
+                maxlength="16000"
+                rows="2"
+              ></textarea>
+              <button class="action" id="accept">Продолжить</button>
+            </div>
+          </div>
+          <p id="netText" aria-live="polite"></p>
+          <button id="goPair" class="action" hidden>Выехать в город</button>
+          <button id="cancelPair" hidden>Отменить</button>
+          <details id="fallback">
+            <summary>Если соединение не установилось</summary>
+            <p class="help">
+              Оба откройте одну версию игры в Chrome или Edge, выберите одинаковый режим и обменяйтесь
+              новыми кодами. Если прямая связь недоступна, используйте комплект LAN через виртуальную
+              сеть. Инструкция есть в архиве.
+            </p>
+          </details>
+        </div>
+      </section>
+      <section class="veil" id="cityMap" hidden>
+        <div class="panel mapPanel">
+          <div class="topLine">
+            <span class="caption green">BAY 09 / Токийский залив</span>
+            <button class="dismiss" id="closeMap" title="Вернуться · Tab">×</button>
+          </div>
+          <h2>Карта города</h2>
+          <div class="mapGrid">
+            <div>
+              <canvas id="whole" width="740" height="740"></canvas>
+              <div class="legend">
+                <span>● Ты</span>
+                <span id="peerKey">● Друг</span>
+              </div>
+            </div>
+            <div>
+              <div class="caption">Быстрое перемещение</div>
+              <div id="places"></div>
+              <button id="meet" class="secondary" hidden>К другу</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="failure" hidden>
+        <div class="panel">
+          <h2>Нужен WebGL 2</h2>
+          Открой игру в Chrome или Edge с включённым аппаратным ускорением.
+        </div>
+      </section>
+    </div>
+    <script src="src/math.js"></script>
+    <script src="src/graphics/context.js"></script>
+    <script src="src/graphics/shaders.js"></script>
+    <script src="src/graphics/geometry.js"></script>
+    <script src="src/world/arena.js"></script>
+    <script src="src/world/city.js"></script>
+    <script src="src/graphics/coupe.js"></script>
+    <script src="src/physics.js"></script>
+    <script src="src/state.js"></script>
+    <script src="src/graphics/frame.js"></script>
+    <script src="src/network/session.js"></script>
+    <script src="src/network/sync.js"></script>
+    <script src="src/navigation.js"></script>
+    <script src="src/audio.js"></script>
+    <script src="src/interface.js"></script>
+    <script src="src/main.js"></script>
+  </body>
+</html>

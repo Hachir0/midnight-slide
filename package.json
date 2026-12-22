@@ -1,0 +1,14 @@
+{
+  "name": "midnight-slide",
+  "version": "2.0.0",
+  "description": "A neon city drift sandbox with WebGL 2 graphics and two-player WebRTC sessions.",
+  "private": true,
+  "license": "MIT",
+  "repository": "github:Hachir0/midnight-slide",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "node scripts/build.cjs",
+    "lan": "node scripts/build.cjs && node dist/server.cjs",
+    "test": "node --test"
+  }
+}

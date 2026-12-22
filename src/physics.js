@@ -1,0 +1,354 @@
+"use strict";
+
+// Fixed-step arcade handling. Velocities are in m/s, yaw is in radians and r is yaw rate.
+let car,
+  cones,
+  combo,
+  total,
+  best = 0,
+  record = 0,
+  chainTime,
+  multi,
+  runBest,
+  smoke,
+  skids,
+  skidPrev,
+  camYaw,
+  camMode = 0,
+  assist = 1,
+  keys = {},
+  kick = 0,
+  transition = 0,
+  side = 0,
+  pop = 0,
+  flash = 0,
+  toast = "",
+  toastTime = 0;
+let arcs = [],
+  arcLeader = null,
+  arcAmount = 0,
+  wallTimer = 0;
+function clearArcs() {
+  arcs = islands.map(() => 0);
+  arcLeader = null;
+  arcAmount = 0;
+}
+function updateArcs(p, dt) {
+  let furthest = 0;
+  for (let i = 0; i < islands.length; i++) {
+    let [x, z, r] = islands[i],
+      dx = p.x - x,
+      dz = p.z - z,
+      dist = hypot(dx, dz);
+    if (r < 1 || dist > r + 39) {
+      arcs[i] = 0;
+      continue;
+    }
+    let delta = ((dx * p.vz - dz * p.vx) * dt) / (dist * dist);
+    arcs[i] += delta;
+    if (abs(arcs[i]) >= T) {
+      combo += 1000;
+      info("Круг в заносе  +1 000", 2.2);
+      arcs[i] = 0;
+      multi = min(5, multi + 0.5);
+    }
+    if (abs(arcs[i]) > furthest) {
+      furthest = abs(arcs[i]);
+      arcLeader = islands[i];
+    }
+  }
+  arcAmount = furthest / T;
+}
+function reset() {
+  clearArcs();
+  wallTimer = 0;
+  car = {
+    x: 0,
+    z: 45,
+    vx: 0,
+    vz: 0,
+    yaw: 0,
+    r: 0,
+    steer: 0,
+    u: 0,
+    beta: 0,
+    speed: 0,
+    turn: 0,
+    gas: 0,
+    brake: 0,
+    drift: 0,
+    roll: 0,
+    pitch: 0,
+    spin: 0,
+    rear: 0,
+    rpm: 1200,
+    gear: 1,
+    hand: false,
+    scrub: 0,
+    deep: false,
+    rotation: 0,
+    spins: 0,
+    pan: 0,
+    hold: 0,
+    camX: 0,
+    camZ: 0,
+  };
+  cones = [];
+  for (let s of [-1, 1]) {
+    for (let i = -2; i <= 2; i++) cones.push({ x: s * 12.7, z: i * 19 + 4, a: 0, vx: 0, vz: 0 });
+    for (let i = -2; i <= 2; i++) cones.push({ x: s * 68, z: i * 29 + 6, a: 0, vx: 0, vz: 0 });
+  }
+  camYaw = 0;
+  combo = total = runBest = chainTime = kick = side = transition = pop = flash = toastTime = 0;
+  multi = 1;
+  smoke = [];
+  skids = [];
+  skidPrev = null;
+  keys = {};
+}
+function info(msg, time = 1.6) {
+  toast = msg;
+  toastTime = time;
+}
+function bank(wall = false) {
+  if (combo >= 1) {
+    let points = floor(combo);
+    total += points;
+    runBest = max(points, runBest);
+    if (points > best) {
+      best = points;
+      storeSetting("chain", best);
+    }
+    if (total > record) {
+      record = total;
+      storeSetting("score", total);
+    }
+    info((wall ? "Касание  ·  " : "Серия  ·  ") + "+" + points.toLocaleString("ru-RU"), 1.8);
+  }
+  combo = 0;
+  chainTime = 0;
+  multi = 1;
+  side = 0;
+  clearArcs();
+}
+function hit(nx, nz, depth, offset) {
+  let p = car;
+  p.x += nx * depth;
+  p.z += nz * depth;
+  let vel = p.vx * nx + p.vz * nz;
+  if (vel < -0.005) {
+    let force = -vel * 1.25;
+    p.vx += nx * force;
+    p.vz += nz * force;
+    if (force > 1.8) {
+      p.r *= 0.3;
+      p.vx *= 0.86;
+      p.vz *= 0.86;
+      kick = min(1, force * 0.046);
+      flash = 0.22;
+      bank(true);
+      impact(force);
+    }
+    p.yaw += clamp(offset * (cos(p.yaw) * nx + sin(p.yaw) * nz) * depth * 0.12, -0.04, 0.04);
+  }
+}
+function step(dt) {
+  let p = car,
+    go = !!(keys.KeyW || keys.ArrowUp),
+    stop = !!(keys.KeyS || keys.ArrowDown),
+    e = !!keys.Space,
+    input = Number(!!(keys.KeyD || keys.ArrowRight)) - Number(!!(keys.KeyA || keys.ArrowLeft));
+  let steer = (p.steer = damp(p.steer, input, input * p.steer < 0 ? 15 : input ? 8.2 : 10, dt));
+  let fx = sin(p.yaw),
+    fz = -cos(p.yaw),
+    rx = -fz,
+    rz = fx;
+  // Project world motion onto the forward and right axes before applying tire forces.
+  let u = p.vx * fx + p.vz * fz,
+    l = p.vx * rx + p.vz * rz,
+    speed = hypot(u, l);
+  let beta = atan2(-l, u),
+    slip = abs(beta),
+    sideSlip = atan2(-l, max(0.6, abs(u)));
+  let spinning = clamp((abs(p.r) - 0.95) / 1.8);
+  let braking = (stop && u > 0.65) || (go && u < -0.65 && speed < 7 && spinning < 0.1);
+  let gas = braking ? 0 : go ? 1 : stop ? -1 : 0;
+  p.gas = damp(p.gas, gas, gas ? 11 : 15, dt);
+  p.brake = braking || e ? 1 : 0;
+  let accel = max(p.gas, 0),
+    lock = abs(steer),
+    rolling = clamp((speed - 1) / 5);
+  let counter = clamp(steer * Math.sign(l)) * clamp(abs(l) * 0.45);
+  let demand = clamp((lock - 0.29) * 2) * clamp((speed - 4) / 6);
+  let spin = clamp((abs(l - 1.42 * p.r) - 1.4) / 4);
+  let slide = clamp(max(e ? rolling : 0, accel * max(demand, spin), spin * 0.55));
+  p.drift = damp(p.drift, slide, slide > p.drift ? 7.4 : 3.9, dt);
+  // Local contact velocity at each axle, projected onto the tire normals.
+  let front =
+    steer * (0.64 / (1 + speed * 0.046) + 0.19 * p.drift) -
+    assist * clamp(sideSlip, -0.78, 0.78) * 0.24 * rolling;
+  front = clamp(front, -0.73, 0.73);
+  p.turn = damp(p.turn, front, 18, dt);
+  let frontV = (l + 1.23 * p.r) * cos(front) - u * sin(front),
+    backV = l - 1.42 * p.r;
+  let fSlip = atan2(-frontV, max(3.1, abs(u * cos(front) + (l + 1.23 * p.r) * sin(front)))),
+    rSlip = atan2(-backV, max(3.1, abs(u)));
+  let loose = clamp((slip - 0.98) / 0.81) * clamp((abs(p.r) - 0.72) / 1.03);
+  let gripF = 9.4 - 3.45 * clamp((abs(fSlip) - 0.21) / 0.85),
+    gripR = e
+      ? 1.05
+      : 9.25 - 6.78 * p.drift + counter * 2.35 + (1 - lock) * (assist ? 3.78 : 2.64) * p.drift;
+  let F = gripF * Math.tanh(fSlip * 6.4),
+    R = gripR * Math.tanh(rSlip * 6.1);
+  let drive =
+    p.gas > 0
+      ? accel * max(2.5, 11.8 - 0.167 * speed + p.drift * 1.65)
+      : p.gas * max(0, 7.5 + min(0, u) * 0.73);
+  if (braking) drive = -Math.sign(u) * min(abs(u) / dt, 16.5);
+  if (e) drive = -Math.sign(u) * min(abs(u) / dt, 4.2);
+  let resist = 0.0052 * speed + (gas && !braking ? 0.018 : 0.064);
+  let ax = drive * (1 - 0.63 * loose * clamp((speed - 4) / 6)) - F * sin(front),
+    ay = (F * cos(front) + R) * (1 - 0.42 * loose);
+  if (!gas && !e && !braking) ax -= clamp(u * 3, -1.7, 1.7);
+  p.vx += (fx * ax + rx * ay - p.vx * resist) * dt;
+  p.vz += (fz * ax + rz * ay - p.vz * resist) * dt;
+  // Free yaw integrates the moment from the axles, with rear traction lost under load.
+  let torque = (F * cos(front) * 1.23 - R * 1.42) * 0.62;
+  let drag = 1.02 + 0.56 * assist + counter * 1.9;
+  let gripTurn = (steer * u) / (4.7 + abs(u) * 0.32);
+  let weight = max(spinning, clamp((speed + abs(p.r) * 1.2 - 1.6) / 4.5));
+  let powerOversteer = steer * p.drift * (e ? 3.9 * rolling : accel * (1.15 + loose * 2.8));
+  let damping = drag * (1 - 0.62 * loose * p.drift);
+  let angular = torque * (1 - 0.97 * loose) + powerOversteer - p.r * damping;
+  let burnout = e ? 0 : spinning * clamp(1.7 - speed * 0.137) * accel * lock;
+  angular = mix(angular, steer * 4.85 - p.r * 1.08, burnout);
+  if (burnout > 0.02) {
+    // Limit outward creep once the tires have settled into a tight donut.
+    let grip = burnout * clamp((abs(p.r) - 2.5) * 0.8) * 1.95;
+    p.vx -= (p.vx - rx * (-1.02 * p.r) - fx * 1.85) * grip * dt;
+    p.vz -= (p.vz - rz * (-1.02 * p.r) - fz * 1.85) * grip * dt;
+  }
+  // With the steering unwound, the front tires regain grip at low speeds.
+  let bite = clamp((11 - speed) / 4) * clamp((abs(p.r) - 0.95) / 1.15);
+  angular -= p.r * bite * (1 - lock) * 3.95;
+  p.r += dt * mix((gripTurn - p.r) * 10, angular, weight);
+  p.r = clamp(p.r, -6.8, 6.8);
+  p.yaw += p.r * dt;
+  p.hand = e;
+
+  p.x += p.vx * dt;
+  p.z += p.vz * dt;
+  for (let offset of [-1.34, 0, 1.34]) {
+    let x = p.x + fx * offset,
+      z = p.z + fz * offset;
+    if (abs(x) > limit) hit(-Math.sign(x), 0, abs(x) - limit, offset);
+    if (abs(z) > limit) hit(0, -Math.sign(z), abs(z) - limit, offset);
+    hitBuildings(x, z, offset);
+    for (let [a, b, r] of islands) {
+      let dx = x - a,
+        dz = z - b;
+      if (abs(dx) > r + 1.1 || abs(dz) > r + 1.1) continue;
+      let d = hypot(dx, dz) || 0.01;
+      if (d < r + 1.037) hit(dx / d, dz / d, r + 1.037 - d, offset);
+    }
+  }
+  for (let c of cones) {
+    let x = c.x - p.x,
+      z = c.z - p.z;
+    if (!c.a && abs(x * rx + z * rz) < 1.2 && abs(x * fx + z * fz) < 2.57) {
+      c.a = 0.01;
+      c.vx = p.vx * 0.57 + x;
+      c.vz = p.vz * 0.57 + z;
+      impact(2);
+    }
+    if (c.a > 0) {
+      c.a = min(PI / 2, c.a + dt * 6.5);
+      c.x += c.vx * dt;
+      c.z += c.vz * dt;
+      c.vx *= 1 - dt * 1.94;
+      c.vz *= 1 - dt * 1.94;
+    }
+  }
+  p.speed = hypot(p.vx, p.vz);
+  p.u = p.vx * sin(p.yaw) - p.vz * cos(p.yaw);
+  let lateral = p.vx * cos(p.yaw) + p.vz * sin(p.yaw);
+  p.beta = p.speed > 0.33 ? atan2(-lateral, p.u) : 0;
+  p.roll = damp(p.roll, clamp(ay * 0.0055, -0.076, 0.076), 8, dt);
+  p.pitch = damp(p.pitch, clamp(ax * 0.0035, -0.055, 0.046), 9, dt);
+  p.spin -= (dt * (u * cos(front) + (l + 1.23 * p.r) * sin(front))) / hub;
+  p.rear -= e ? 0 : dt * (max(-9, u) / hub + p.drift * accel * 60);
+  let rate = abs(p.r),
+    angle = abs(p.beta),
+    wheelSpeed = abs(lateral - 1.42 * p.r);
+  p.scrub =
+    clamp((wheelSpeed - 1) * 0.19 + (p.hand ? 0.64 : 0) + p.drift * accel * 0.27) *
+    clamp((p.speed + rate * 1.6 - 1.5) / 4);
+  let backing = p.u < -0.5 && !go && rate < 1.6;
+  let gear = backing ? -1 : 1 + floor(max(0, (p.speed * 3.6 - 43) / 34) + 0.74);
+  p.gear = gear;
+  let rev =
+    1100 + (p.speed * 491) / (1 + max(0, gear - 1) * 0.84) + abs(p.gas) * 1300 + p.drift * accel * 3350;
+  p.rpm = damp(p.rpm, min(8230 + sin(p.rear * 0.74) * 170, rev), 10, dt);
+  // Count an actual revolution with deep slip, separately from orbiting an island.
+  let turning = (!backing || !stop) && rate > 1.05 && (p.speed > 3.1 || rate > 2.65) && flash === 0;
+  let drifting =
+    (angle > 0.21 && angle < 1.68 && p.speed > 6.5 && !backing) || (turning && p.scrub > 0.46);
+  if (turning) {
+    if (p.rotation * p.r < 0) {
+      p.rotation = 0;
+      p.deep = false;
+    }
+    p.rotation += p.r * dt;
+    if (angle > 1.22 || rate > 3.6) p.deep = true;
+    if (abs(p.rotation) >= T && p.deep) {
+      p.rotation -= Math.sign(p.rotation) * T;
+      p.deep = false;
+      p.spins++;
+      combo += 750;
+      chainTime = 2.65;
+      multi = min(5, multi + 0.42);
+      info((p.spins > 1 ? "360°  ×" + p.spins : "Разворот 360°") + "   +750", 1.14);
+    }
+  } else {
+    p.rotation = 0;
+    p.deep = false;
+    p.spins = 0;
+  }
+  if (drifting) {
+    if (p.speed > 6.5 && angle < 1.57) updateArcs(p, dt);
+    if (angle < 1.35 && abs(lateral) > 1.8) {
+      if (side && side !== Math.sign(p.beta) && chainTime > 0 && p.r * p.beta > 0) {
+        transition = 0.86;
+        combo += 150;
+      }
+      side = Math.sign(p.beta);
+    }
+    multi = min(5, multi + dt * 0.32);
+    combo += dt * (p.speed * (1.9 + min(angle, 1.57) * 9) + rate * 19) * multi;
+    chainTime = 2.65;
+  } else if (chainTime > 0) {
+    chainTime -= dt;
+    if (chainTime <= 0) bank();
+  }
+  p.scoring = drifting;
+  wallTimer = go && p.speed < 2 && abs(u) < 2 && !e ? wallTimer + dt : 0;
+  if (wallTimer > 1.4) info("Задний ход — S    ·    На старт — R", 0.5);
+  kick = damp(kick, 0, 6, dt);
+  flash = max(0, flash - dt);
+  transition = max(0, transition - dt);
+  toastTime = max(0, toastTime - dt);
+  // Let the body turn through the shot. At low speed a chase camera following
+  // the heading during a donut would spin faster than the player can track.
+  if (rate > 2.55 || (rate > 1.65 && angle > 0.78)) p.hold = 0.32;
+  else p.hold = max(0, p.hold - dt);
+  p.pan = damp(p.pan, p.hold > 0 ? 1 : 0, p.hold > 0 ? 6.6 : 3.3, dt);
+  let centering = p.pan * clamp((9 - p.speed) / 3) * clamp((rate - 2) / 1.8);
+  p.camX = damp(p.camX, (-p.vz * Math.sign(p.r) * centering) / max(rate, 2.4), 9, dt);
+  p.camZ = damp(p.camZ, (p.vx * Math.sign(p.r) * centering) / max(rate, 2.4), 9, dt);
+  let travel = atan2(p.vx, -p.vz),
+    offset = clamp(p.beta, -1.23, 1.23) * (camMode === 1 ? 0.92 : 0.76) * clamp((p.speed - 3) / 6);
+  let follow = wrap(p.yaw - (backing ? 0 : offset) - camYaw) * (camMode === 1 ? 4.6 : 5.5);
+  let look = wrap(travel - camYaw) * 2 * clamp((p.speed - 7) / 6);
+  camYaw += dt * mix(clamp(follow, -2.68, 2.68), clamp(look, -0.78, 0.78), p.pan);
+}
+reset();

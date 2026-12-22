@@ -1,0 +1,263 @@
+"use strict";
+
+// GLSL programs for the sky, scene, wet pavement, particles, bloom and final composite.
+const screen = `
+out vec2 uv;
+void main(){
+  uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);
+  gl_Position=vec4(uv*2.-1.,0.,1.);
+}
+`,
+  ray = `
+in vec2 uv;
+out vec4 outColor;
+uniform vec3 eye,forward,right,top,lens;
+vec3 viewDir(){
+  return normalize(forward+right*((uv.x*2.-1.-lens.z)*lens.x)+top*((uv.y*2.-1.)*lens.y));
+}
+float sat(float f){
+  return clamp(f,0.,1.);
+}
+float hash(vec2 p){
+  vec3 a=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));
+  a+=dot(a,a.yzx+33.33);
+  return fract((a.x+a.y)*a.z);
+}
+`;
+const sky = program(
+  screen,
+  ray +
+    `
+uniform sampler2D noiseMap;
+void main(){
+  vec3 d=viewDir();
+  float h=max(.0,d.y),sun=pow(max(0.,dot(d,normalize(vec3(-.72,.05,-.8)))),5.);
+  vec3 col=mix(vec3(.48,.245,.5),vec3(.11,.145,.38),smoothstep(.0,.34,h));
+  col=mix(col,vec3(.017,.032,.105),smoothstep(.15,.82,h));
+  col+=sun*vec3(.59,.19,.09)*exp(-h*6.);
+  vec2 p=d.xz/(h+.035)*vec2(.082,.18);
+  float cloud=texture(noiseMap,p*.24).r*.52+texture(noiseMap,p*.61).r*.26+texture(noiseMap,p*1.35).r*.14+texture(noiseMap,p*4.).r*.08;
+  col+=smoothstep(.44,.67,cloud)*vec3(.18,.08,.19)*exp(-h*3.5);
+  vec2 st=vec2(atan(d.z,d.x),asin(d.y))*340.;
+  float star=hash(floor(st));
+  col+=smoothstep(.997,1.,star)*max(0.,1.-length(fract(st)-.5)*2.)*smoothstep(.1,.45,h);
+  float moon=length(d-normalize(vec3(-.29,.34,-1.)));
+  col+=vec3(.56,.76,1.)*(1.-smoothstep(.039,.040,moon)+.24*exp(-moon*13.));
+  outColor=vec4(col,1.);
+}
+`,
+);
+const world = program(
+  `
+layout(location=0) in vec3 pos;
+layout(location=1) in vec3 norm;
+layout(location=2) in vec3 color;
+layout(location=3) in vec3 attr;
+uniform mat4 vp,model;
+out vec3 P,N,C;
+out vec2 uv;
+flat out int kind;
+void main(){
+  P=(model*vec4(pos,1.)).xyz;
+  N=mat3(model)*norm;
+  C=color;
+  uv=attr.xy;
+  kind=int(attr.z+.5);
+  gl_Position=vp*vec4(P,1.);
+}
+`,
+  `
+in vec3 P,N,C;
+in vec2 uv;
+flat in int kind;
+out vec4 outColor;
+uniform vec3 eye,paint;
+uniform sampler2D atlas,shops;
+uniform float facade;
+uniform samplerCube env;
+float sat(float a){
+  return clamp(a,0.,1.);
+}
+void main(){
+  vec3 n=normalize(N),v=normalize(eye-P),c=C;
+  float dist=length(eye-P);
+  if(dot(v,n)<0.)n=-n;
+  if(facade>.5&&dist<5.4&&P.y>.57)discard;
+  if(kind==9){
+    c=texture(shops,uv).rgb*C;
+  }
+  else if(kind==1){
+    c=C;
+  }
+  else if(kind==2){
+    vec4 a=texture(atlas,uv);
+    c=a.rgb*C;
+  }
+  else if(kind==3){
+    vec3 b=texture(atlas,uv).rgb;
+    c=b*C+vec3(.016,.022,.054)*(.6+n.x*.23);
+  }
+  else if(kind>=4 && kind<=8){
+    vec3 R=reflect(-v,n);
+    vec3 en=textureLod(env,R,kind==6?1.:1.2).rgb;
+    vec3 sky=textureLod(env,R,4.7).rgb;
+    float fres=pow(1.-sat(dot(v,n)),3.),h=sat(n.y*.7+.38);
+    vec3 rim=vec3(.20,.64,1.)*pow(sat(dot(n,normalize(vec3(1.,.3,-.6)))),3.)+vec3(1.,.09,.35)*pow(sat(dot(n,normalize(vec3(-1.,.3,.25)))),4.);
+    vec3 key=vec3(.29,.32,.4)*sat(dot(n,normalize(vec3(.4,.8,.55))))+vec3(.195,.202,.274)+h*vec3(.145,.147,.165)+rim*.29;
+    vec3 base=kind==4?paint:C;
+    c=base*key+en*(.32+fres*.35)+sky*.085+rim*.13;
+    if(kind==4){
+      c+=vec3(.07,.10,.14)*smoothstep(.19,.29,n.y)*(1.-smoothstep(.3,.38,n.y));
+      c*=.75+.25*smoothstep(.22,.88,P.y);
+    }
+    if(kind==5)c=vec3(.006,.018,.036)+en*(.46+.47*fres)+rim*.11;
+    if(kind==6)c=en*1.05+C*key*.33+rim*.22;
+    if(kind==7)c=C*key+sky*.054+rim*.04;
+    if(kind==8)c=C*key+en*(.17+.28*fres)+rim*.12;
+    for(int j=0;
+    j<3;
+    j++){
+      vec3 a=j==0?vec3(.66,.32,.72):(j==1?vec3(-.67,.43,.51):vec3(.21,.41,-.83));
+      float spec=pow(sat(dot(R,normalize(a))),90.);
+      c+=spec*(j==1?vec3(1.,.35,.67):vec3(.62,.86,1.))*(kind==7?.08:.44);
+    }
+    c*=.59+.41*smoothstep(.03,.55,P.y);
+  }
+  else{
+    c=C*(vec3(.42,.49,.79)+vec3(.32,.23,.26)*max(0.,n.y)+vec3(.10,.015,.05)*n.z);
+  }
+  float fog=1.-exp(-max(0.,dist-40.)*.0025);
+  vec3 haze=mix(vec3(.39,.224,.49),vec3(.11,.14,.32),smoothstep(.0,.47,P.y/dist));
+  c=mix(c,haze,fog*(kind==1?.51:.92));
+  outColor=vec4(c,1.);
+}
+`,
+);
+const floorShader = program(
+  screen,
+  ray +
+    `
+uniform sampler2D mirrorMap,noiseMap,road,street;
+uniform vec3 buddy;
+uniform vec3 car,axis;
+uniform float brake;
+void main(){
+  vec3 d=viewDir();
+  if(d.y>=-.0001)discard;
+  float t=-eye.y/d.y;
+  vec3 p=eye+d*t;
+  if(max(abs(p.x),abs(p.z))>532.5){
+    vec2 waterUV=vec2(uv.x,1.-uv.y);
+    vec2 wave=texture(noiseMap,p.xz*vec2(.078,.34)).rg-.5;
+    vec3 water=textureLod(mirrorMap,waterUV+wave*vec2(.013,.083),2.6).rgb;
+    outColor=vec4(vec3(.026,.06,.114)+water*(.38+.2*wave.y),1.);
+    return;
+  }
+  vec2 x=p.xz;
+  vec4 n=texture(noiseMap,x*.082),grain=texture(noiseMap,x*.46);
+  float w=texture(noiseMap,x*.017).r;
+  float wet=smoothstep(.23,.72,w*.55+n.r*.3+grain.r*.15);
+  float g=grain.g*.5+n.g*.3+n.r*.2;
+  vec2 shift=(vec2(n.r-.5,n.b-.5)*.045+(grain.gb-.5)*.025+(n.ga-.5)*.023)*(1.19-.69*wet)*vec2(.46,1.55);
+  vec2 q=vec2(uv.x,1.-uv.y);
+  float lod=1.1+(1.-wet)*2.1;
+  vec3 refl=textureLod(mirrorMap,q+shift,lod).rgb*.62+textureLod(mirrorMap,q+shift*.55,lod+1.).rgb*.38;
+  vec4 mark=texture(street,x/128.);
+  if(max(abs(x.x),abs(x.y))<108.)mark=texture(road,x/vec2(216.,266.)+.5);
+  float fres=pow(1.-abs(d.y),4.);
+  vec3 c=vec3(.058,.071,.12)*(.45+g)+mark.rgb*(.17+.53*g)*smoothstep(.05,.46,g);
+  c+=refl*(.24+.51*wet+.25*fres)*(.57+.86*g);
+  vec2 delta=x-car.xz;
+  vec2 a=vec2(dot(delta,axis.zx*vec2(-1.,1.)),dot(delta,axis.xz));
+  float ao=length(a/vec2(1.42,2.77));
+  c*=.22+.78*smoothstep(.58,1.23,ao);
+  c+=vec3(.05,.47,.56)*exp(-pow(abs(abs(a.x)-.92),2.)*14.)*(1.-smoothstep(1.,1.99,abs(a.y)))*.32;
+  float tail=length(vec2((abs(a.x)-.69)*2.45,(a.y+2.55)*1.13));
+  c+=vec3(1.,.012,.025)*exp(-tail*1.7)*(.4+brake*.55)*(.36+g);
+  float beams=1.-smoothstep(.48,1.1,abs(abs(a.x)-.69)/(1.+max(0.,a.y)*.17));
+  c+=vec3(.39,.59,.78)*beams*(1.-smoothstep(3.,20.,a.y))*smoothstep(1.8,3.8,a.y)*(.24+.54*g);
+  vec2 off=x-buddy.xz;
+  vec2 q2=vec2(dot(off,vec2(cos(buddy.y),sin(buddy.y))),dot(off,vec2(sin(buddy.y),-cos(buddy.y))));
+  c*=.25+.75*smoothstep(.55,1.22,length(q2/vec2(1.43,2.77)));
+  c+=vec3(.34,.55,.72)*(1.-smoothstep(.5,1.25,abs(abs(q2.x)-.69)/(1.+max(0.,q2.y)*.17)))*(1.-smoothstep(3.,16.,q2.y))*smoothstep(1.8,3.8,q2.y)*(.24+.54*g);
+  c+=vec3(.6,.006,.02)*exp(-length(vec2((abs(q2.x)-.69)*2.1,(q2.y+2.55)))*1.8);
+  c+=vec3(.027,.027,.048)*smoothstep(12.,97.,t);
+  outColor=vec4(c,1.);
+}
+`,
+);
+const fx = program(
+  `
+layout(location=0)in vec3 p;
+layout(location=1)in vec3 col;
+layout(location=2)in vec3 info;
+uniform mat4 vp;
+uniform vec3 right,top;
+out vec3 color;
+out float opacity;
+void main(){
+  vec4 q=vp*vec4(p,1.);
+  gl_Position=q;
+  gl_PointSize=clamp(info.x*info.z/max(.1,q.w),1.,480.);
+  color=col;
+  opacity=info.y;
+}
+`,
+  `
+in vec3 color;
+in float opacity;
+uniform sampler2D cloud;
+uniform float glow;
+out vec4 outColor;
+void main(){
+  vec2 v=gl_PointCoord*2.-1.;
+  float f=dot(v,v);
+  float a=glow>.5?pow(max(0.,1.-sqrt(f)),3.)*.52+.48*exp(-f*65.):texture(cloud,gl_PointCoord).r;
+  outColor=vec4(color,opacity*a);
+}
+`,
+);
+const blur = program(
+  screen,
+  `
+in vec2 uv;
+out vec4 outColor;
+uniform sampler2D pic;
+uniform vec3 stepSize;
+void main(){
+  vec3 c=vec3(0);
+  for(int i=-5;
+  i<=5;
+  i++){
+    vec3 s=texture(pic,uv+float(i)*stepSize.xy).rgb;
+    if(stepSize.z>.5)s*=smoothstep(.69,1.04,max(max(s.r,s.g),s.b));
+    c+=s*exp(-float(i*i)*.095);
+  }
+  outColor=vec4(c*.176,1.);
+}
+`,
+);
+const post = program(
+  screen,
+  ray +
+    `
+uniform sampler2D pic,bloom;
+uniform float menu;
+void main(){
+  vec2 d=uv-.5;
+  vec2 px=1./vec2(textureSize(pic,0));
+  vec3 c=texture(pic,uv).rgb;
+  vec3 a=texture(pic,uv+vec2(px.x,0)).rgb,b=texture(pic,uv-vec2(px.x,0)).rgb,e=texture(pic,uv+vec2(0,px.y)).rgb,f=texture(pic,uv-vec2(0,px.y)).rgb;
+  vec3 h=(a+b)*.5,v=(e+f)*.5;
+  float da=length(a-b),db=length(e-f);
+  c=mix(c,(h+v)*.5,.52*smoothstep(.09,.55,da+db));
+  c+=texture(bloom,uv).rgb*.54;
+  c+=pow(texture(bloom,uv*.996+.002).rgb,vec3(1.4))*.24;
+  c=1.08*c-.012;
+  c*=1.-.83*dot(d,d);
+  c=mix(c,vec3(.014,.025,.063),menu*(1.-smoothstep(.0,.55,uv.x))*.89);
+  c+=(hash(gl_FragCoord.xy)-.5)*.019;
+  outColor=vec4(c,1.);
+}
+`,
+);

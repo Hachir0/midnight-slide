@@ -1,0 +1,253 @@
+"use strict";
+
+// Frame targets, camera, wheel transforms, tire marks and compositing.
+function resize() {
+  let scale = Math.min(
+      window.devicePixelRatio * (quality === 2 ? 1.38 : 1),
+      1.85,
+      [1250, 1920, 2600][quality] / max(innerWidth, innerHeight),
+    ),
+    w = (cv.width = max(2, round(innerWidth * scale))),
+    h = (cv.height = max(2, round(innerHeight * scale)));
+  for (let t of [mainRT, reflectRT, small, smallB]) if (t) t.free();
+  mainRT = target(w, h, true);
+  let r = [0.39, 0.59, 0.78][quality];
+  reflectRT = target(round(w * r), round(h * r), true, true);
+  small = target(max(1, w >> 2), max(1, h >> 2));
+  smallB = target(small.w, small.h);
+}
+let bodyMat,
+  wheels = [],
+  baseMat,
+  carLights = [],
+  coneMatrices = [],
+  smokeData = [],
+  skidBuffer,
+  skidMesh;
+function vehiclePose(p) {
+  baseMat = mat(tr(p.x, 0, p.z), ry(-p.yaw));
+  bodyMat = mat(baseMat, mat(tr(0, 0.378, 0), mat(rx(p.pitch), mat(rz(p.roll), tr(0, -0.378, 0)))));
+  wheels = [];
+  carLights = [];
+  for (let s of [-1, 1]) {
+    for (let z of axles) {
+      let m = mat(
+        baseMat,
+        mat(
+          tr(s * (z < 0 ? 0.884 : 0.905), hub, z),
+          mat(ry(z < 0 ? -p.turn : 0), rx(z < 0 ? p.spin : p.rear)),
+        ),
+      );
+      if (s < 0) m = mat(m, ry(PI));
+      wheels.push(m);
+    }
+    for (let i = 0; i < 2; i++)
+      carLights.push([
+        ...transform(bodyMat, [s * (0.49 + i * 0.268), 0.79, 2.439]),
+        1,
+        0.015,
+        0.04,
+        1.13 + p.brake * 0.48,
+        0.86 + p.brake * 0.45,
+      ]);
+    carLights.push([...transform(bodyMat, [s * 0.684, 0.65, -2.46]), 0.47, 0.84, 1, 1.91, 1.3]);
+  }
+}
+function transforms() {
+  vehiclePose(car);
+  coneMatrices = cones.map((c) =>
+    mat(tr(c.x, 0.16 * sin(c.a), c.z), mat(ry(atan2(c.vx, c.vz)), rx(c.a))),
+  );
+}
+let puff = 0,
+  markCount = 0,
+  markIndex = 0,
+  raised = 0,
+  orbit = 0;
+function addMark(a, b) {
+  let w = mul(unit(cross(sub(b, a), up)), 0.124),
+    points = [add(a, w), sub(a, w), sub(b, w), add(b, w)];
+  skids.push(points);
+  if (!skidBuffer) {
+    skidBuffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, skidBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, 1900 * 288, gl.DYNAMIC_DRAW);
+  }
+  quad(...points, 0x151932, 1);
+  gl.bindBuffer(gl.ARRAY_BUFFER, skidBuffer);
+  gl.bufferSubData(gl.ARRAY_BUFFER, markIndex * 288, new Float32Array(verts));
+  verts = [];
+  markIndex = (markIndex + 1) % 1900;
+  markCount = min(markCount + 1, 1900);
+  skidMesh = { b: skidBuffer, count: markCount * 6 };
+}
+function effects(dt) {
+  let p = car,
+    f = p.scrub * (1 - 0.28 * p.pan);
+  puff += dt;
+  if (f > 0.04) {
+    let u = [-1, 1].map((s) => transform(baseMat, [s * 0.895, 0.022, 1.39]));
+    if (!skidPrev || hypot(...sub(skidPrev[0], u[0])) > 0.23) {
+      if (!skids.length) markCount = markIndex = 0;
+      if (skidPrev) for (let i = 0; i < 2; i++) addMark(skidPrev[i], u[i]);
+      if (skids.length > 1650) skids.splice(0, 100);
+      skidPrev = u;
+    }
+    if (puff > 1 / 55) {
+      puff = 0;
+      for (let pt of u)
+        smoke.push({
+          x: pt[0],
+          y: 0.23,
+          z: pt[2],
+          vx: rnd(-1, 1) + p.vx * 0.12,
+          vz: rnd(-1, 1) + p.vz * 0.12,
+          life: 0,
+          f,
+        });
+    }
+  } else skidPrev = null;
+  smokeData = [];
+  for (let s of smoke) {
+    s.life += dt;
+    let a = s.life / 1.53;
+    s.x += s.vx * dt;
+    s.y += dt * (0.65 + a * 0.25);
+    s.z += s.vz * dt;
+    if (a < 1)
+      smokeData.push([
+        s.x,
+        s.y,
+        s.z,
+        0.73 + 0.22 * exp(-a * 11),
+        0.75 - 0.25 * exp(-a * 9),
+        0.88 - 0.33 * exp(-a * 9),
+        1.22 + 3.28 * a,
+        s.f * 0.84 * (1 - a) ** 1.58,
+      ]);
+  }
+  smoke = smoke.filter((s) => s.life < 1.53);
+}
+function worldPass(cam, b, mirror) {
+  bind(b);
+  gl.clear(gl.DEPTH_BUFFER_BIT);
+  drawSky(cam);
+  setWorld(cam, co(paints[paintIndex]));
+  draw(city);
+  if (!mirror) {
+    floorShader.cam(cam);
+    floorShader.tex("mirrorMap", 0, reflectRT.t);
+    floorShader.tex("noiseMap", 1, noise);
+    floorShader.tex("road", 2, road);
+    floorShader.tex("street", 3, street);
+    floorShader.v("buddy", otherCar ? [otherCar.x, otherCar.yaw, otherCar.z] : [3000, 0, 3000]);
+    floorShader.v("car", [car.x, 0, car.z]);
+    floorShader.v("axis", [sin(car.yaw), 0, -cos(car.yaw)]);
+    floorShader.f("brake", car.brake);
+    full();
+    setWorld(cam, co(paints[paintIndex]));
+    if (skids.length && skidMesh) {
+      gl.depthMask(false);
+      draw(skidMesh);
+      gl.depthMask(true);
+    }
+  }
+  blocksPass(cam);
+  draw(track);
+  for (let m of coneMatrices) draw(coneMesh, m);
+  draw(carMesh, bodyMat);
+  for (let m of wheels) draw(wheelMesh, m);
+  drawPeer();
+  points(cam, cityLights, true, b.h);
+  points(cam, carLights, true, b.h);
+  if (!mirror) points(cam, smokeData, false, b.h);
+}
+function render() {
+  let p = car,
+    ar = cv.width / cv.height,
+    menu = mode === "menu" ? 1 : entry,
+    land = ar > 1.08,
+    ang = orbit + 0.736 + 0.083 * sin(time * 0.214),
+    distance = land ? 7.39 : 7.8,
+    menuY = land ? 1.45 : 1.75;
+  let view = camMode == 2 ? p.yaw : camYaw,
+    rideDist = camMode == 1 ? 10 : camMode == 2 ? -0.72 : 6.96;
+  let height = camMode == 1 ? 4.7 : camMode == 2 ? 1.241 : 2.61;
+  let dist = rideDist + min(1, p.speed * 0.028) * (camMode == 2 ? 0 : 1);
+  if (camMode !== 2) {
+    height += p.pan * 1.35;
+    dist += p.pan * 1.02;
+  }
+  let raising = 0;
+  if (camMode !== 2 && menu < 1) {
+    let x = p.x - sin(view) * dist,
+      z = p.z + cos(view) * dist;
+    for (let [a, b, r] of islands)
+      raising = max(raising, 2.4 * clamp((r + 5.6 - hypot(a - x, b - z)) * 0.22));
+    raising = max(raising, 2.8 * clamp(max(abs(x) - 525, abs(z) - 525) * 0.21));
+  }
+  if (camMode !== 2 && menu < 1) {
+    for (let [x, z, w, d] of blocks) {
+      let a = abs(p.x - sin(view) * dist - x) - w,
+        b = abs(p.z + cos(view) * dist - z) - d;
+      if (max(a, b) < 0) {
+        raising = max(raising, min(3.2, -max(a, b) * 0.77));
+        dist -= min(dist - 4.1, -max(a, b) * 0.67);
+      }
+    }
+  }
+  raised = mix(raised, raising, 0.17);
+  height += raised;
+  let v = wrap(ang + view) * menu - view;
+  let radius = mix(dist, distance, menu);
+  let eye = [
+    p.x + sin(v) * radius + kick * (random() - 0.5) * 0.24,
+    mix(height, menuY, menu) + kick * (random() - 0.5) * 0.24,
+    p.z + cos(v) * radius,
+  ];
+  if (camMode !== 2) {
+    eye[0] += p.camX * (1 - menu);
+    eye[2] += p.camZ * (1 - menu);
+  }
+  let pitch = mix(
+    (camMode == 2 ? 0.076 : camMode == 1 ? 0.314 + p.pan * 0.085 : 0.159 + p.pan * 0.121) +
+      atan2(raised, max(dist, 4)) * 0.82,
+    land ? 0.063 : 0.133,
+    menu,
+  );
+  let dir = [-sin(v), -tan(pitch), -cos(v)],
+    shift = menu * (land ? 0.352 : 0);
+  let fovy = mix(
+    (camMode == 2 ? 68 : camMode == 1 ? 61 : 56) * D +
+      min(1, p.speed / 32) * 0.116 +
+      (ar < 1 ? 0.29 : 0),
+    2 * Math.atan((land ? 0.691 : 0.519) / ar),
+    menu,
+  );
+  let cam = camera(eye, dir, up, fovy, ar, shift),
+    mirror = camera([eye[0], -eye[1], eye[2]], [dir[0], -dir[1], dir[2]], up, fovy, ar, shift);
+  peerMarker(cam);
+  visibleStreets(cam);
+  worldPass(mirror, reflectRT, true);
+  gl.bindTexture(gl.TEXTURE_2D, reflectRT.t);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  worldPass(cam, mainRT, false);
+  for (let [b, t, x, y, z] of [
+    [small, mainRT, 1, 0, 1],
+    [smallB, small, 0, 1, 0],
+    [small, smallB, 1.62, 0, 0],
+    [smallB, small, 0, 1.62, 0],
+  ]) {
+    bind(b);
+    blur.use();
+    blur.tex("pic", 0, t.t);
+    blur.v("stepSize", [x / small.w, y / small.h, z]);
+    full();
+  }
+  bind(null);
+  post.use();
+  post.tex("pic", 0, mainRT.t);
+  post.tex("bloom", 1, smallB.t);
+  post.f("menu", land ? menu : 0);
+  full();
+}
