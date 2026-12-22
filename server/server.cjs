@@ -92,26 +92,36 @@ function listen(address, port, file, ready) {
   });
   return server;
 }
-module.exports = listen;
-if (require.main === module) {
-  let options = [];
-  for (let [name, items] of Object.entries(os.networkInterfaces()))
-    for (let ip of items) {
-      if (
-        ip.family === "IPv4" &&
-        !ip.internal &&
-        /^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)/.test(
-          ip.address,
-        )
-      )
-        options.push([name, ip.address]);
+function roomAdapters(interfaces) {
+  const options = [];
+  const local = /^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)/;
+  for (const [name, items] of Object.entries(interfaces)) {
+    for (const ip of items) {
+      if (ip.family !== "IPv4" || ip.internal) continue;
+      // 26/8 is not a private range. Only offer it on a named Radmin VPN adapter.
+      const radmin = /\bradmin[\s_-]*vpn\b/i.test(name) && ip.address.startsWith("26.");
+      if (radmin || local.test(ip.address)) options.push([name, ip.address]);
     }
+  }
+  return options;
+}
+
+module.exports = listen;
+module.exports.roomAdapters = roomAdapters;
+if (require.main === module) {
+  const options = roomAdapters(os.networkInterfaces());
   console.log("\nMIDNIGHT SLIDE  /  Комната на двоих\n");
   if (!options.length) {
-    console.log("Не найден адрес локальной сети. Подключи Wi-Fi или Tailscale и запусти снова.");
+    console.log("Подключи Radmin VPN, Tailscale или домашнюю сеть и запусти сервер снова.");
     process.exit(1);
   }
-  console.log("Выбери Tailscale для игры на расстоянии или свою сеть для игры дома.");
+  console.log("Для Radmin VPN выбери строку с тем же адресом 26.x.x.x, что и в окне Radmin VPN.");
+  console.log("Для Tailscale или домашней сети выбери соответствующий адаптер.");
+  if (!options.some(([, ip]) => ip.startsWith("26."))) {
+    console.log(
+      "Radmin VPN не найден. Если он нужен, подключись к сети, проверь имя адаптера «Radmin VPN» и перезапусти сервер.",
+    );
+  }
   options.forEach(([name, ip], i) => console.log(i + 1 + ". " + name + "   " + ip));
   let rl = require("node:readline").createInterface({ input: process.stdin, output: process.stdout });
   function pick() {
@@ -128,7 +138,7 @@ if (require.main === module) {
             you +
             "\n\nСсылка для друга\n" +
             guest +
-            "\n\nКаждый открывает свою ссылку и нажимает «Выехать». Оставь это окно открытым.\nОстановить комнату — Ctrl+C. При перезапуске ссылки изменятся.",
+            "\n\nОткройте каждый свою ссылку в браузере и нажмите «Выехать». Коды не нужны.\nОставь окно сервера открытым. Остановить комнату — Ctrl+C. При перезапуске ссылки изменятся.",
         );
       });
       server.on("error", (e) => {

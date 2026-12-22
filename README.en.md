@@ -34,7 +34,16 @@ Hold **W** for two seconds, turn left or right, and tap the handbrake for half a
 
 Internet mode uses Cloudflare STUN to discover connection candidates. WebRTC connects the players directly. There is no TURN fallback. Invites may include IP addresses. Keep them private.
 
-If direct pairing fails, use the [LAN package](https://github.com/Hachir0/midnight-slide/releases/latest/download/Midnight-Slide-LAN.zip) on a shared trusted network or virtual LAN. The host needs Node.js 20+. Unzip the package, run `node server.cjs` or open `Start-LAN.cmd` on Windows, then enter the adapter number. Open the first URL and send the second one privately to your friend. The room uses HTTP on TCP port 31809. Keep it off the public internet. Press Ctrl+C to stop the server.
+### Radmin VPN on Windows
+
+If direct pairing fails, use the [LAN package](https://github.com/Hachir0/midnight-slide/releases/latest/download/Midnight-Slide-LAN.zip). Radmin VPN support starts with **v2.0.1**.
+
+1. Install [Radmin VPN](https://www.radmin-vpn.com/) on both PCs and join the same private network.
+2. The host needs [Node.js 20+](https://nodejs.org/). Extract the entire LAN package and run `Start-LAN.cmd`.
+3. Enter the number of the **Radmin VPN** adapter matching the `26.x.x.x` address shown in the app. Open the first URL and send the second privately to your friend.
+4. Both players click **«Выехать»**. No pairing codes are needed. Keep the server running until you finish, then press Ctrl+C.
+
+For home LAN or Tailscale, select the matching adapter instead. On other platforms, run `node server.cjs` from the extracted folder. The room uses HTTP on TCP port 31809. Keep it off the public internet.
 
 Players see each other's car and score. There are no car-to-car collisions. Each player has independent cones and pause controls.
 

@@ -1,6 +1,6 @@
 {
   "name": "midnight-slide",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "A neon city drift sandbox with WebGL 2 graphics and two-player WebRTC sessions.",
   "private": true,
   "license": "MIT",

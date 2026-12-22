@@ -5,6 +5,24 @@ const assert = require("node:assert/strict");
 const path = require("node:path");
 const listen = require("../server/server.cjs");
 
+test("only Radmin VPN adapters can offer 26.x addresses for a room", () => {
+  const ip = (address) => ({ family: "IPv4", internal: false, address });
+  const adapters = listen.roomAdapters({
+    "Radmin VPN": [ip("26.1.2.3"), { family: "IPv6", address: "::1" }],
+    "Famatech Radmin VPN Ethernet Adapter": [ip("26.4.5.6")],
+    Ethernet: [ip("26.2.3.4"), ip("203.0.113.8")],
+    "Wi-Fi": [ip("192.168.1.8")],
+    Tailscale: [ip("100.64.5.6")],
+    "Radmin VPN 2": [{ ...ip("26.7.8.9"), internal: true }],
+  });
+  assert.deepEqual(adapters, [
+    ["Radmin VPN", "26.1.2.3"],
+    ["Famatech Radmin VPN Ethernet Adapter", "26.4.5.6"],
+    ["Wi-Fi", "192.168.1.8"],
+    ["Tailscale", "100.64.5.6"],
+  ]);
+});
+
 test("a private room admits two players and forwards valid states", { timeout: 8000 }, async (t) => {
   const file = path.resolve(__dirname, "..", "index.html");
   const [host, guest] = await new Promise((resolve, reject) => {
