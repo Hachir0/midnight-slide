@@ -270,12 +270,19 @@ void main(){
     dirt*=.66+.48*w+.24*g;
     if(sea)dirt=mix(dirt,vec3(.95,.83,.62)*(.72+.42*g),smoothstep(402.,433.,max(-x.x,max(abs(x.x),abs(x.y))-51.)+n.r*16.));
     c=dirt;
-    float pavement=0.;
+    float pavement=0.,ice=0.;
     if(onTrack>.5){
       float side=abs(lane.x);
       vec3 asphalt;
       if(snow){
-        asphalt=mix(vec3(.28,.35,.448),vec3(.79,.855,.94),wet)*(.63+.69*g+.12*w);
+        // Match the fixed ice field used by roadContact, including at junctions.
+        ice=smoothstep(.57,.84,.5+.5*sin(x.x*.047+x.y*.073)*cos(x.y*.057-x.x*.031));
+        float rut=abs(abs(side-3.1)-.89);
+        float packed=1.-smoothstep(.15,.55,rut+.15*(n.r-.5));
+        float verge=smoothstep(5.,7.6,side+(w-.5)*2.);
+        vec3 snowpack=mix(vec3(.69,.77,.86),vec3(.95,.97,1.),verge);
+        asphalt=mix(snowpack,vec3(.335,.51,.685),ice)*(.79+.19*g+.22*w);
+        asphalt*=1.-.115*packed*(1.-ice);
       }else{
         asphalt=sea?vec3(.27,.302,.327):vec3(.325,.288,.272);
         asphalt*=.72+.39*g+.17*w;
@@ -287,14 +294,15 @@ void main(){
         }
       }
       float junction=smoothstep(.42,.70,mask.g);
-      asphalt=mix(roadPaint(asphalt,g),asphalt,junction);
+      float covered=snow?.17+.36*smoothstep(.5,.8,n.r):0.;
+      asphalt=mix(roadPaint(asphalt,g),asphalt,max(covered,junction));
       pavement=1.-smoothstep(7.65,7.85,side);
       pavement=max(pavement,smoothstep(.45,1.,mask.r)*junction);
       float shoulder=max(1.-smoothstep(7.75,9.,side),junction*mask.r);
       c=mix(dirt,asphalt,mix(.32*shoulder,1.,pavement));
     }
     c*=1.-min(.51,mask.b*.82);
-    if(snow)c=mix(c,refl,(.145+.28*wet)*pavement);
+    if(snow)c=mix(c,refl,(.15+.16*wet)*ice*pavement);
     vec3 light=snow?vec3(.78,.89,.98):sea?vec3(.76,.87,.96):vec3(1.,.68,.46);
     c=mix(c,light,1.-exp(-max(0.,t-40.)*.0022));
   }
