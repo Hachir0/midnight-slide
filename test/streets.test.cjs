@@ -13,6 +13,21 @@ for (const name of ["math", "world/routes", "world/streets"]) {
 }
 const run = (s) => vm.runInContext(s, context);
 
+test("both grid positions stay in their own lanes under full straight-line acceleration", () => {
+  for (const index of [1, 2, 3]) {
+    context.worldId = index;
+    const [[x, z, yaw], [u, v]] = run("routes[worldId].gates");
+    const length = Math.hypot(u - x, v - z);
+    for (const offset of [-2.75, 2.75]) {
+      for (let d = 0; d < length; d += 2) {
+        const a = x + d * Math.sin(yaw) + offset * Math.cos(yaw),
+          b = z - d * Math.cos(yaw) + offset * Math.sin(yaw);
+        assert.ok(context.streetDistance(a, b) < 2.76);
+      }
+    }
+  }
+});
+
 test("each new street connects at both ends and has a continuous, driveable surface", () => {
   for (const index of [1, 2, 3]) {
     context.worldId = index;

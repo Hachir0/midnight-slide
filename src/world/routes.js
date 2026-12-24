@@ -124,6 +124,13 @@ const locationsData = [
 const atLoop = (a, i) => a[(i + a.length) % a.length];
 function curvePoint(nodes, i, t) {
   let [a, b, c, d] = [-1, 0, 1, 2].map((j) => atLoop(nodes, i + j));
+  // Both grid lanes follow the first gate heading. Match the incoming and
+  // outgoing spline tangents to that straight, keeping the adjoining turns smooth.
+  if (nodes !== locationsData[0].nodes) {
+    if (i === 0) return b.map((v, k) => mix(v, c[k], t));
+    if (i === nodes.length - 1) d = b.map((v, k) => v + 2 * (d[k] - c[k]));
+    if (i === 1) a = c.map((v, k) => v - 2 * (b[k] - a[k]));
+  }
   return b.map(
     (v, k) =>
       v +
