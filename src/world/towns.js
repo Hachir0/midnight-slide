@@ -265,6 +265,51 @@ function makeTowns(flush, shade) {
     solid(0, -6.5, 15, 0.42, wood);
   }
 
+  // Keep the doorway and the first few metres beyond the kerb clear.
+  function frontageProp(x, variant) {
+    const z = 7.68,
+      iron = 0x263645;
+    function place(offset, radius, height, color) {
+      const [u, , v] = transform(local, [offset, 0, z]);
+      if (streetDistance(u, v) < 10 || (!snow && !sea && hypot(u - landmark.x, v - landmark.z) < 20))
+        return false;
+      islands.push([u, v, radius, color]);
+      shade(u, v, radius * 1.4, radius, height);
+      return true;
+    }
+    if (snow && place(x, 0.24, 4.5, iron)) {
+      box(x, 0.35, z, 0.46, 0.7, 0.46, iron);
+      box(x, 2.15, z, 0.16, 3.5, 0.16, iron);
+      box(x, 3.9, z, 0.67, 0.15, 0.67, iron);
+      for (const dx of [-0.29, 0.29])
+        box(x + dx, 4.31, z, 0.06, 0.78, 0.62, iron);
+      box(x, 4.31, z, 0.55, 0.72, 0.58, variant ? 0xffc15d : 0xffdb8b, 1);
+      box(x, 4.74, z, 0.86, 0.12, 0.86, iron);
+      tube([x, 4.8, z], [x, 5.13, z], 0.58, frost, 0, 4, 0.08);
+    } else if (sea && place(x, 0.51, 2.5, 0x16859a)) {
+      tube([x, 0, z], [x, 0.77, z], 0.36, variant ? 0xd7734f : 0x16859a, 0, 8, 0.51);
+      tube([x, 0.72, z], [x, 0.84, z], 0.56, 0xfff0cc, 0, 8);
+      tube([x, 0.84, z], [x, 2.17, z], 0.12, wood, 0, 5, 0.075);
+      tube([x, 1.77, z], [x, 2.43, z], 0.32, 0x187852, 0, 7, 0.96, false);
+      tube([x, 2.43, z], [x, 3.21, z], 0.96, 0x62ad52, 0, 7, 0.16);
+    } else if (!snow && !sea) {
+      for (const dx of [-0.57, 0.57]) {
+        const u = x + dx;
+        if (!place(u, 0.48, 1.15, wood)) continue;
+        if (variant && dx > 0) {
+          box(u, 0.46, z, 0.94, 0.92, 0.9, 0xb47742);
+          for (const y of [0.09, 0.83]) box(u, y, z, 1, 0.15, 0.98, wood);
+          box(u, 0.46, z + 0.47, 1.03, 0.14, 0.1, 0xe7a25e, 0, rz(0.6));
+        } else {
+          for (const y of [0.16, 0.95])
+            tube([u, y, z], [u, y + 0.09, z], 0.45, iron, 0, 8, 0.45, false);
+          tube([u, 0, z], [u, 0.6, z], 0.39, 0xa35731, 0, 8, 0.47, false);
+          tube([u, 0.6, z], [u, 1.2, z], 0.47, 0xbc7842, 0, 8, 0.39);
+        }
+      }
+    }
+  }
+
   const sites = townSites(),
     landmark = townLandmark(sites),
     groups = new Map();
@@ -294,6 +339,8 @@ function makeTowns(flush, shade) {
         box(0, 0.19, 0.44, w + 0.56, 0.38, 12.63, snow ? frost : sea ? 0xf3dfcb : 0xb87a4f);
         solid(0, 0.44, w + 0.56, 12.63, styles[i][1]);
         shade(x, z, w * 0.62, 6.4, 5 + n * 3.25);
+        if (index % 3 === 2 || hypot(x - landmark.x, z - landmark.z) < 38)
+          frontageProp((index % 2 ? 1 : -1) * w * 0.34, index % 4 < 2);
       }
       local = id;
     }

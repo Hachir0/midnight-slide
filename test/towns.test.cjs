@@ -8,7 +8,7 @@ const path = require("node:path");
 
 // Exercise the game's lot placement and physical footprints without WebGL.
 function town(worldId) {
-  const context = vm.createContext({ worldId, blocks: [], box() {}, tube() {}, tri() {}, quad() {} });
+  const context = vm.createContext({ worldId, blocks: [], islands: [], box() {}, tube() {}, tri() {}, quad() {} });
   for (const file of ["math", "world/routes", "world/streets", "world/towns"]) {
     const filename = path.join(__dirname, "..", "src", file + ".js");
     vm.runInContext(fs.readFileSync(filename, "utf8"), context, { filename });
@@ -26,15 +26,20 @@ function town(worldId) {
       const [u, , v] = transform(landmark, [a, 0, b]);
       return blocks.some(([cx, cz, w, d]) => abs(u - cx) < w + 1.04 && abs(v - cz) < d + 1.04);
     }
-    ({ blocks, sites: townSites(), roadWidth, streetDistance, ahead, facing, blocked })
+    ({ blocks, islands, sites: townSites(), roadWidth, streetDistance, ahead, facing, blocked })
   `, context);
 }
 
 test("towns face the arrival streets and leave room for both lanes and shoulders", () => {
   for (const id of [1, 2, 3]) {
-    const { blocks, sites, roadWidth, streetDistance, ahead, facing } = town(id);
+    const { blocks, islands, sites, roadWidth, streetDistance, ahead, facing } = town(id);
     assert.ok(blocks.length >= sites.length && sites.length > 0);
     assert.ok(ahead > 0 && ahead < 65 && facing > 0);
+    assert.ok(islands.length > 0);
+    for (const [x, z, radius] of islands) {
+      assert.ok(radius > 0 && streetDistance(x, z) > 9.8);
+      assert.ok(blocks.every(([a, b, w, d]) => Math.abs(x - a) > w + radius || Math.abs(z - b) > d + radius));
+    }
     for (const [x, z, w, d] of blocks) {
       for (const dx of [-w, 0, w])
         for (const dz of [-d, 0, d])
