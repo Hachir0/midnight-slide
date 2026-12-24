@@ -8,9 +8,11 @@ function makeRoadside() {
     items = [];
   function reflector() {
     const band = winter ? 0xd52736 : worldId === 2 ? 0x12608b : 0x30292b;
-    box(0, 0.63, 0, 0.16, 1.26, 0.19, 0xf6f6ed);
-    box(0, 1.02, 0, 0.18, 0.32, 0.21, band);
-    box(0, 1.06, 0, 0.19, 0.1, 0.23, winter ? 0xfffef3 : 0xffb02c, 1);
+    // Stack the bands so distant reflectors cannot flicker through the white post.
+    box(0, 0.43, 0, 0.16, 0.86, 0.19, 0xf6f6ed);
+    box(0, 0.94, 0, 0.16, 0.16, 0.19, band);
+    box(0, 1.08, 0, 0.16, 0.12, 0.19, winter ? 0xfffef3 : 0xffb02c, 1);
+    box(0, 1.20, 0, 0.16, 0.12, 0.19, band);
   }
   function snowball(r) {
     for (let j = -2; j < 2; j++) {
@@ -58,6 +60,10 @@ function makeRoadside() {
       const angle = -yaw - (snowy ? side * 0.66 : 0),
         parts = snowy ? snowman : post,
         first = verts.length / 12;
+      if (snowy) {
+        local = tr(x, 0, z);
+        tube([0, 0.01, 0], [0, 0.13, 0], 0.67, 0xb5cce4, 1, 10, 0.4);
+      }
       for (const part of parts) {
         local = mat(tr(x, part.y, z), ry(angle));
         part.build();
