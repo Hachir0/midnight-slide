@@ -185,7 +185,7 @@ void main(){
 `,
   ray +
     `
-uniform sampler2D mirrorMap,noiseMap,road,street;
+uniform sampler2D mirrorMap,noiseMap,road,street,canyonMap;
 uniform vec3 buddy;
 uniform vec3 car,axis;
 uniform float brake,onTrack;
@@ -204,7 +204,7 @@ vec3 roadPaint(vec3 base,float grain){
   float side=abs(lane.x),s=lane.y;
   float dash=pattern(s,12.,5.,pixel.y)*band(side,.105,pixel.x);
   float edge=band(side-6.49,.095,pixel.x);
-  float curb=onTrack<1.5?band(side-7.15,.29,pixel.x):0.;
+  float curb=onTrack<1.5&&climate<2.5?band(side-7.15,.29,pixel.x):0.;
   float red=pattern(s,6.,3.,pixel.y);
   vec3 white=vec3(.95,.94,.88),yellow=vec3(1.,.75,.22);
   vec3 curbColor=mix(white,vec3(.84,.15,.10),red);
@@ -279,7 +279,12 @@ void main(){
       }else{
         asphalt=sea?vec3(.27,.302,.327):vec3(.325,.288,.272);
         asphalt*=.72+.39*g+.17*w;
-        if(!sea)asphalt=mix(asphalt,dirt,.22*smoothstep(4.5,8.,side+n.r));
+        if(!sea){
+          vec2 wear=texture(canyonMap,x/48.).rg;
+          asphalt*=(1.-.78*wear.r)*(1.-.24*wear.g);
+          float drift=smoothstep(4.6,8.,side+(n.r-.5)*3.+w);
+          asphalt=mix(asphalt,dirt,.38*drift+.04*w);
+        }
       }
       float junction=smoothstep(.42,.70,mask.g);
       asphalt=mix(roadPaint(asphalt,g),asphalt,junction);

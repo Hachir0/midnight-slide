@@ -175,6 +175,7 @@ function useWorld(i, remember = true) {
     gl.deleteBuffer(landscape.strip.b);
     gl.deleteTexture(landscape.texture);
     gl.deleteTexture(landscape.townTexture);
+    if (landscape.wear) gl.deleteTexture(landscape.wear);
     landscape = null;
   }
   worldId = i;

@@ -402,7 +402,8 @@ function makeLandscape() {
       box(j * tile, 7.6 + n * 0.8, 0, tile, 0.8, 1.31, (j + n) % 2 ? 0xf6f7f9 : 0x182338, 1);
   local = id;
   flush(0, 0, 2000);
-  return { texture: upload(c.canvas), townTexture, strip, chunks, roadMask, roadside: makeRoadside() };
+  const wear = worldId === 3 ? upload(canyonWear()) : null;
+  return { texture: upload(c.canvas), townTexture, strip, chunks, roadMask, wear, roadside: makeRoadside() };
 }
 function drawLandscape(cam) {
   world.tex("shops", 4, landscape.townTexture);

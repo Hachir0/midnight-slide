@@ -153,6 +153,7 @@ function worldPass(cam, b, mirror) {
     floorShader.tex("noiseMap", 1, noise);
     floorShader.tex("road", 2, landscape ? landscape.texture : road);
     floorShader.tex("street", 3, street);
+    floorShader.tex("canyonMap", 5, landscape?.wear || noise);
     floorShader.v("buddy", otherCar ? [otherCar.x, otherCar.yaw, otherCar.z] : [3000, 0, 3000]);
     floorShader.v("car", [car.x, 0, car.z]);
     floorShader.v("axis", [sin(car.yaw), 0, -cos(car.yaw)]);
