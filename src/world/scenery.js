@@ -68,10 +68,12 @@ function makeLandscape() {
   const rgba = low.getImageData(0, 0, 1066, 1066).data;
   const roadMask = new Uint8Array(1066 ** 2);
   for (let i = 0; i < roadMask.length; i++) roadMask[i] = rgba[4 * i];
-  c.globalCompositeOperation = "lighter";
-  // Suppress paint and kerbs where two streets meet. Keep the pavement continuous.
+  // Count the closed circuit once, even where its first and last strokes meet.
+  c.globalCompositeOperation = "lighten";
   routePath(c);
   trace(roadWidth + 6, "#006000");
+  // Suppress paint and kerbs only where separate roads overlap.
+  c.globalCompositeOperation = "lighter";
   for (const [x, z, u, v] of streetPlans[worldId].links) {
     c.beginPath();
     c.moveTo(x, z);
