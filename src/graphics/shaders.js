@@ -207,14 +207,15 @@ vec3 roadPaint(vec3 base,float grain){
   float curb=onTrack<1.5&&climate<2.5?band(side-7.15,.29,pixel.x):0.;
   float red=pattern(s,6.,3.,pixel.y);
   vec3 white=vec3(.95,.94,.88),yellow=vec3(1.,.75,.22);
-  vec3 curbColor=mix(white,vec3(.84,.15,.10),red);
+  bool coast=climate>1.5&&climate<2.5;
+  vec3 curbColor=mix(white,coast?vec3(.055,.60,.69):vec3(.84,.15,.10),red);
   float cell=6.4/8.;
   float check=pattern(lane.x+.5*cell,2.*cell,cell,pixel.x);
   float row=pattern(s+.5,2.,1.,pixel.y);
   float finish=onTrack<1.5?band(s,1.,pixel.y)*band(side,6.4,pixel.x):0.;
   vec3 flag=mix(vec3(.12,.13,.15),white,mix(check,1.-check,row));
   float tint=.84+.16*grain;
-  base=mix(base,yellow*tint,dash);
+  base=mix(base,(coast?white:yellow)*tint,dash);
   base=mix(base,white*tint,edge);
   base=mix(base,curbColor*tint,curb);
   return mix(base,flag*tint,finish);
@@ -286,7 +287,12 @@ void main(){
       }else{
         asphalt=sea?vec3(.27,.302,.327):vec3(.325,.288,.272);
         asphalt*=.72+.39*g+.17*w;
-        if(!sea){
+        if(sea){
+          // Sun-bleached aggregate with narrow, sweeping tire paths.
+          float wheels=1.-smoothstep(.16,.68,abs(abs(side-3.12)-.9));
+          asphalt*=1.08-.065*wheels;
+          asphalt=mix(asphalt,vec3(.82,.74,.57),.22*smoothstep(7.25,8.,side+n.r*.6));
+        }else{
           vec2 wear=texture(canyonMap,x/48.).rg;
           asphalt*=(1.-.78*wear.r)*(1.-.24*wear.g);
           float drift=smoothstep(4.6,8.,side+(n.r-.5)*3.+w);
