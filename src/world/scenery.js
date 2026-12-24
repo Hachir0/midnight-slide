@@ -344,36 +344,27 @@ function makeLandscape() {
     }
   }
   flush(-355, 0, 470);
-  // Reflector posts, banners and the start gantry.
-  for (let j = 0; j < route.samples.length; j += 2) {
-    let [x, z] = route.samples[j],
+  // Banners stand outside the shoulder, clear of intersections.
+  for (let j = 0; j < route.samples.length; j += 22) {
+    const [x, z] = route.samples[j],
       [u, v] = atLoop(route.samples, j + 1),
-      ang = atan2(u - x, z - v);
+      [a, b] = atLoop(route.samples, j - 1),
+      ang = atan2(u - a, b - v);
+    local = mat(tr(x, 0, z), ry(-ang));
     for (let s of [-1, 1]) {
-      const off = s * 8.4;
-      if (streetDistance(x + off * cos(ang), z + off * sin(ang)) < 8) continue;
-      local = mat(tr(x + off * cos(ang), 0, z + off * sin(ang)), ry(-ang));
-      box(0, 0.66, 0, 0.13, 1.32, 0.19, white);
-      box(0, 1.08, 0, 0.15, 0.32, 0.21, snow ? 0xff3635 : 0x11161a);
-      box(0, 1.13, 0, 0.16, 0.092, 0.23, 0xffb02c, 1);
-    }
-    if (j % 22 === 0) {
-      local = mat(tr(x, 0, z), ry(-ang));
-      for (let s of [-1, 1]) {
-        if (streetDistance(x + s * 9.25 * cos(ang), z + s * 9.25 * sin(ang)) < 8.6) continue;
-        box(s * 9.25, 2, 0, 0.105, 4, 0.105, black);
-        box(
-          s * 9.25,
-          2.6,
-          0,
-          0.12,
-          2.8,
-          0.98,
-          snow ? 0xe13529 : sea ? 0x076690 : 0x303342,
-          0,
-          ry(-s * 0.42),
-        );
-      }
+      if (streetDistance(x + s * 9.25 * cos(ang), z + s * 9.25 * sin(ang)) < 8.6) continue;
+      box(s * 9.25, 2, 0, 0.105, 4, 0.105, black);
+      box(
+        s * 9.25,
+        2.6,
+        0,
+        0.12,
+        2.8,
+        0.98,
+        snow ? 0xe13529 : sea ? 0x076690 : 0x303342,
+        0,
+        ry(-s * 0.42),
+      );
     }
     local = id;
   }
@@ -411,7 +402,7 @@ function makeLandscape() {
       box(j * tile, 7.6 + n * 0.8, 0, tile, 0.8, 1.31, (j + n) % 2 ? 0xf6f7f9 : 0x182338, 1);
   local = id;
   flush(0, 0, 2000);
-  return { texture: upload(c.canvas), townTexture, strip, chunks, roadMask };
+  return { texture: upload(c.canvas), townTexture, strip, chunks, roadMask, roadside: makeRoadside() };
 }
 function drawLandscape(cam) {
   world.tex("shops", 4, landscape.townTexture);
@@ -423,6 +414,7 @@ function drawLandscape(cam) {
     draw(mesh);
   }
   world.f("facade", 0);
+  drawRoadside(cam);
 }
 function snowfall(cam, height) {
   if (worldId !== 1) return;

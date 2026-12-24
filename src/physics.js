@@ -308,6 +308,7 @@ function step(dt) {
       if (d < r + 1.037) hit(dx / d, dz / d, r + 1.037 - d, offset);
     }
   }
+  if (worldId) hitRoadside(p, dt);
   for (let c of cones) {
     let x = c.x - p.x,
       z = c.z - p.z;

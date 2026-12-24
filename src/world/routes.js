@@ -171,6 +171,7 @@ function useWorld(i, remember = true) {
   orbit = 0;
   if (landscape) {
     for (let chunk of landscape.chunks) gl.deleteBuffer(chunk.mesh.b);
+    freeRoadside();
     gl.deleteBuffer(landscape.strip.b);
     gl.deleteTexture(landscape.texture);
     gl.deleteTexture(landscape.townTexture);
