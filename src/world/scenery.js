@@ -90,7 +90,8 @@ function makeLandscape() {
   const sites = townSites();
   const townTexture = makeTowns(flush, shade);
   function nearTown(x, z, radius) {
-    return sites.some((site) => abs(site.x - x) < radius + 9 && abs(site.z - z) < radius + 9);
+    // Use the same radial clearance as townSites, including the corners of a lot.
+    return sites.some((site) => hypot(site.x - x, site.z - z) < radius + 12);
   }
   const stoneColors = snow
     ? [0xb3cadc, 0x8096b4, 0x677e9e]
