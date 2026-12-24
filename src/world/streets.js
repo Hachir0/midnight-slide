@@ -87,7 +87,7 @@ function planStreets(index) {
     link(198, -122, 227, 99);
     link(227, 99, 74, 309);
     stops = [
-      ["Родео", -316, 184, 0, "Улица салунов"],
+      ["Родео", -316, 201, 0, "Улица салунов"],
       ["Торговый пост", -234, 18, PI, "Старый тракт"],
       ["Прииск", 292, -165, 0, "За перевалом"],
     ];
@@ -128,4 +128,62 @@ function sideStreetMesh() {
       u - dx, v - dz, -width, length, u + dx, v + dz, width, length);
   }
   return new Float32Array(vertices);
+}
+
+// Reserve building lots before placing rocks and vegetation. Local +Z faces the street.
+function townSites() {
+  const plan = streetPlans[worldId];
+  if (plan.lots) return plan.lots;
+  const lots = [], sea = worldId === 2, desert = worldId === 3;
+  function lot(x, z, yaw) {
+    if (lots.some((p) => abs(x - p.x) < 19.9 && abs(z - p.z) < 19.9)) return;
+    if (desert && [-427, -354].some((a) => hypot(a - x, 109 - z) < 27)) return;
+    if (sea && (x < -393 || hypot(x + 407, z + 191) < 22)) return;
+    if (streetDistance(x, z) < 16.8) return;
+    for (const dx of [-7.8, 7.8])
+      for (const dz of [-7.8, 7.8])
+        if (streetDistance(x + dx, z + dz) < 9.4) return;
+    lots.push({ x, z, yaw });
+  }
+  function avenue(x, from, to, pitch = 21) {
+    for (let z = from; z <= to; z += pitch)
+      for (const side of [-1, 1]) lot(x + side * 18, z, side * PI / 2);
+  }
+  function row(z, from, to) {
+    for (let x = from; x <= to; x += 22)
+      for (const side of [-1, 1]) lot(x, z + side * 18, side < 0 ? 0 : PI);
+  }
+  // Start straight, leaving the water side open on the Riviera.
+  const [west, south] = routes[worldId].gates[0];
+  for (let z = south - 12; z > -114; z -= 21) {
+    const center = plan.atZ(z, west);
+    for (const side of sea ? [1] : [-1, 1]) lot(center + side * 19, z, side * PI / 2);
+  }
+  if (worldId === 1) {
+    avenue(-234, -76, 158, 22);
+    avenue(-160, -75, 182, 22);
+    row(78, -270, -74);
+    row(-8, -285, -65);
+    row(166, -262, -99);
+    avenue(265, -240, 26, 26);
+    row(-70, 195, 361);
+  } else if (sea) {
+    avenue(-288, -201, 202);
+    avenue(-204, -180, 125);
+    row(48, -344, -108);
+    row(136, -330, -100);
+    row(-136, -315, -87);
+    avenue(250, -94, 227);
+    row(56, 167, 317);
+  } else {
+    avenue(-316, -153, 237, 22);
+    avenue(-234, -93, 186, 24);
+    row(216, -375, -131);
+    row(58, -376, -225);
+    row(-122, -353, -210);
+    avenue(292, -243, -48, 25);
+    row(-206, 166, 357);
+  }
+  plan.lots = lots;
+  return lots;
 }

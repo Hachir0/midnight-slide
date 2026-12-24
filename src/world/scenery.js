@@ -87,12 +87,18 @@ function makeLandscape() {
   function flush(x, z, r = 160) {
     if (verts.length) chunks.push({ x, z, r, mesh: makeMesh() });
   }
+  const sites = townSites();
+  const townTexture = makeTowns(flush, shade);
+  function nearTown(x, z, radius) {
+    return sites.some((site) => abs(site.x - x) < radius + 9 && abs(site.z - z) < radius + 9);
+  }
   const stoneColors = snow
     ? [0xb3cadc, 0x8096b4, 0x677e9e]
     : sea
       ? [0x609480, 0x698b78, 0x378985]
       : [0xbe5838, 0xd66a40, 0xb04b32];
   function rock(x, z, h, r, far = false) {
+    if (!far && nearTown(x, z, r * 1.15)) return;
     let rings = snow
       ? [
           [0, 1],
@@ -165,6 +171,7 @@ function makeLandscape() {
   }
   flush(0, 0, 3000);
   function tree(x, z, h) {
+    if (nearTown(x, z, 2)) return;
     if (snow) {
       tube([x, 0, z], [x, h * 0.79, z], h * 0.024, 0x594944, 0, 5, h * 0.009, false);
       for (let j = 0; j < 3; j++) {
@@ -217,6 +224,7 @@ function makeLandscape() {
     islands.push([x, z, 0.24, 0x477963]);
   }
   function house(x, z) {
+    if (nearTown(x, z, 10)) return;
     const col = snow ? 0x864531 : sea ? 0xffffef : 0xe79860;
     box(x, 2.4, z, 11, 4.8, 8, col);
     for (let s of [-1, 1]) {
@@ -403,9 +411,10 @@ function makeLandscape() {
       box(j * tile, 7.6 + n * 0.8, 0, tile, 0.8, 1.31, (j + n) % 2 ? 0xf6f7f9 : 0x182338, 1);
   local = id;
   flush(0, 0, 2000);
-  return { texture: upload(c.canvas), strip, chunks, roadMask };
+  return { texture: upload(c.canvas), townTexture, strip, chunks, roadMask };
 }
 function drawLandscape(cam) {
+  world.tex("shops", 4, landscape.townTexture);
   world.f("facade", 1);
   for (let { x, z, r, mesh } of landscape.chunks) {
     const dx = x - cam.eye[0],

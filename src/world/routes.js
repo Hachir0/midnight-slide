@@ -173,6 +173,7 @@ function useWorld(i, remember = true) {
     for (let chunk of landscape.chunks) gl.deleteBuffer(chunk.mesh.b);
     gl.deleteBuffer(landscape.strip.b);
     gl.deleteTexture(landscape.texture);
+    gl.deleteTexture(landscape.townTexture);
     landscape = null;
   }
   worldId = i;
