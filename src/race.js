@@ -10,6 +10,7 @@ let race = null,
   gateMeshes = [];
 const drivingRace = () => race?.phase === 3;
 const raceLocked = () => race?.phase === 4 || (drivingRace() && performance.now() < race.started);
+const gateHalfWidth = () => worldId ? roadWidth * 0.46 : 14.35;
 const nextGate = () => atLoop(routes[worldId].gates, race.index + 1);
 const timeText = (ms) =>
   floor(ms / 60000) +
@@ -43,7 +44,12 @@ function makeGates() {
 function drawGates() {
   if (!drivingRace()) return;
   const [x, z, a] = nextGate();
-  draw(gateMeshes[Number(race.index === routes[worldId].gates.length - 1)], mat(tr(x, 0, z), ry(-a)));
+  const pose = ry(-a);
+  if (worldId) {
+    pose[0] *= gateHalfWidth() / 14.35;
+    pose[2] *= gateHalfWidth() / 14.35;
+  }
+  draw(gateMeshes[Number(race.index === routes[worldId].gates.length - 1)], mat(tr(x, 0, z), pose));
 }
 function raceMessage() {
   $("challenge").hidden = !invite && !(race?.phase < 3);
@@ -232,7 +238,7 @@ function testGate(now) {
   race.lastX = car.x;
   race.lastZ = car.z;
   const nowAlong = dx * sin(a) - dz * cos(a);
-  const passed = before <= 0 && nowAlong >= 0 && abs(dx * cos(a) + dz * sin(a)) < 14.35;
+  const passed = before <= 0 && nowAlong >= 0 && abs(dx * cos(a) + dz * sin(a)) < gateHalfWidth();
   if (!passed) return;
   race.index++;
   if (ac && sound) tone(750, 0.16, 0.17, "sine", ac.currentTime, bus, 1140);

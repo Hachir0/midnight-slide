@@ -3,7 +3,7 @@
 // distances in metres so the paint stays sharp even close to the camera.
 function roadStrip(nodes) {
   const steps = 144,
-    halfWidth = 19, // Include the shoulders and their transition into the terrain.
+    halfWidth = roadWidth / 2 + 2, // Include the shoulders and their transition into the terrain.
     points = [],
     distances = [0];
   for (let i = 0; i < nodes.length; i++) {
@@ -58,8 +58,8 @@ function makeLandscape() {
     c.strokeStyle = color;
     c.stroke();
   }
-  trace(36, "#740000");
-  trace(31, "#ff0000");
+  trace(roadWidth + 2.5, "#740000");
+  trace(roadWidth, "#ff0000");
   const low = sheet(1066);
   low.drawImage(c.canvas, 0, 0, 1066, 1066);
   const rgba = low.getImageData(0, 0, 1066, 1066).data;
@@ -330,7 +330,7 @@ function makeLandscape() {
       [u, v] = atLoop(route.samples, j + 1),
       ang = atan2(u - x, z - v);
     for (let s of [-1, 1]) {
-      const off = s * 16.8;
+      const off = s * 8.4;
       local = mat(tr(x + off * cos(ang), 0, z + off * sin(ang)), ry(-ang));
       box(0, 0.66, 0, 0.13, 1.32, 0.19, white);
       box(0, 1.08, 0, 0.15, 0.32, 0.21, snow ? 0xff3635 : 0x11161a);
@@ -339,9 +339,9 @@ function makeLandscape() {
     if (j % 22 === 0) {
       local = mat(tr(x, 0, z), ry(-ang));
       for (let s of [-1, 1]) {
-        box(s * 17.9, 2, 0, 0.105, 4, 0.105, black);
+        box(s * 9.25, 2, 0, 0.105, 4, 0.105, black);
         box(
-          s * 17.9,
+          s * 9.25,
           2.6,
           0,
           0.12,
@@ -367,7 +367,7 @@ function makeLandscape() {
     const dir = inbound + angle * 0.5,
       sign = Math.sign(angle);
     local = mat(
-      tr(a[0] - sign * 17.64 * cos(dir), 0, a[1] - sign * 17.64 * sin(dir)),
+      tr(a[0] - sign * 9.6 * cos(dir), 0, a[1] - sign * 9.6 * sin(dir)),
       ry(-inbound - sign * 0.14),
     );
     box(0, 1.7, 0, 0.18, 3.4, 0.15, 0x374458);
@@ -379,10 +379,10 @@ function makeLandscape() {
   }
   const [sx, sz, sa] = gantry;
   local = mat(tr(sx, 0, sz), ry(-sa));
-  for (let s of [-1, 1]) box(s * 15.3, 4, 0, 0.77, 8, 1.28, 0x222938);
+  for (let s of [-1, 1]) box(s * 8.15, 4, 0, 0.77, 8, 1.28, 0x222938);
   // Build the beam out of tiles so the flag never fights an underlying face for depth.
-  const tile = 31.5 / 39;
-  for (let j = -19; j < 20; j++)
+  const tile = 17.1 / 21;
+  for (let j = -10; j <= 10; j++)
     for (let n = 0; n < 2; n++)
       box(j * tile, 7.6 + n * 0.8, 0, tile, 0.8, 1.31, (j + n) % 2 ? 0xf6f7f9 : 0x182338, 1);
   local = id;

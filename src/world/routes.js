@@ -1,5 +1,6 @@
 "use strict";
 // Coordinates in the horizontal X/Z plane. Each route wraps back to its first point.
+const roadWidth = 15.5;
 const locationsData = [
   {
     name: "Токийский залив",

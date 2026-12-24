@@ -66,9 +66,9 @@ function bakeMap() {
     }
     c.lineJoin = "round";
     routePath(c);
-    roadLine(c, 40, "#0b1325");
-    roadLine(c, 34, "#abc1d5");
-    roadLine(c, 30, "#51647c");
+    roadLine(c, roadWidth + 5, "#0b1325");
+    roadLine(c, roadWidth + 2, "#abc1d5");
+    roadLine(c, roadWidth, "#51647c");
     c.setLineDash([8, 10]);
     roadLine(c, 1.6, "#d4e5f6");
     c.setLineDash([]);

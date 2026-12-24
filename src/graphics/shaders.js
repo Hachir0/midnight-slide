@@ -202,16 +202,16 @@ float pattern(float s,float period,float width,float pixel){
 vec3 roadPaint(vec3 base,float grain){
   vec2 pixel=max(fwidth(lane),vec2(.0001));
   float side=abs(lane.x),s=lane.y;
-  float dash=pattern(s,12.,5.,pixel.y)*band(side,.135,pixel.x);
-  float edge=band(side-12.86,.12,pixel.x);
-  float curb=band(side-14.22,.47,pixel.x);
+  float dash=pattern(s,12.,5.,pixel.y)*band(side,.105,pixel.x);
+  float edge=band(side-6.49,.095,pixel.x);
+  float curb=band(side-7.15,.29,pixel.x);
   float red=pattern(s,6.,3.,pixel.y);
   vec3 white=vec3(.95,.94,.88),yellow=vec3(1.,.75,.22);
   vec3 curbColor=mix(white,vec3(.84,.15,.10),red);
-  float cell=12.74/13.;
+  float cell=6.4/8.;
   float check=pattern(lane.x+.5*cell,2.*cell,cell,pixel.x);
   float row=pattern(s+.5,2.,1.,pixel.y);
-  float finish=band(s,1.,pixel.y)*band(side,12.74,pixel.x);
+  float finish=band(s,1.,pixel.y)*band(side,6.4,pixel.x);
   vec3 flag=mix(vec3(.12,.13,.15),white,mix(check,1.-check,row));
   float tint=.84+.16*grain;
   base=mix(base,yellow*tint,dash);
@@ -279,11 +279,11 @@ void main(){
       }else{
         asphalt=sea?vec3(.27,.302,.327):vec3(.325,.288,.272);
         asphalt*=.72+.39*g+.17*w;
-        if(!sea)asphalt=mix(asphalt,dirt,.22*smoothstep(9.,16.,side+n.r));
+        if(!sea)asphalt=mix(asphalt,dirt,.22*smoothstep(4.5,8.,side+n.r));
       }
       asphalt=roadPaint(asphalt,g);
-      pavement=1.-smoothstep(15.35,15.65,side);
-      float shoulder=1.-smoothstep(15.5,18.,side);
+      pavement=1.-smoothstep(7.65,7.85,side);
+      float shoulder=1.-smoothstep(7.75,9.,side);
       c=mix(dirt,asphalt,mix(.32*shoulder,1.,pavement));
     }
     c*=1.-min(.51,shadow*.82);
