@@ -153,10 +153,45 @@ function hit(nx, nz, depth, offset) {
     p.yaw += clamp(offset * (cos(p.yaw) * nx + sin(p.yaw) * nz) * depth * 0.12, -0.04, 0.04);
   }
 }
+// Packed snow, dry coastal asphalt and dusty tarmac. The last three coefficients
+// describe the surrounding deep snow, grass and loose sand respectively.
+const terrain = [
+  null,
+  { grip: 0.78, drive: 0.85, offGrip: 0.5, offDrive: 0.48, drag: 0.46 },
+  { grip: 1.12, drive: 1, offGrip: 0.75, offDrive: 0.76, drag: 0.21 },
+  { grip: 0.94, drive: 0.95, offGrip: 0.57, offDrive: 0.56, drag: 0.39 },
+];
+const cityContact = { front: 1, rear: 1, drive: 1, drag: 0 };
+function axleRunoff(x, z, fx, fz, axle) {
+  // Sample both tires so crossing the edge with one wheel has a gradual effect.
+  const cx = x - axle * fx,
+    cz = z - axle * fz,
+    dx = -fz * 0.89,
+    dz = fx * 0.89;
+  return (runoff(cx - dx, cz - dz) + runoff(cx + dx, cz + dz)) * 0.5;
+}
+function roadContact(p, fx, fz) {
+  if (!worldId) return cityContact;
+  const ground = terrain[worldId],
+    front = axleRunoff(p.x, p.z, fx, fz, axles[0]),
+    rear = axleRunoff(p.x, p.z, fx, fz, axles[1]);
+  let ice = 0;
+  if (worldId === 1) {
+    // The snow shader uses the same fixed patches, independent of time and quality.
+    const field = 0.5 + 0.5 * sin(p.x * 0.047 + p.z * 0.073) * cos(p.z * 0.057 - p.x * 0.031),
+      t = clamp((field - 0.57) / 0.27);
+    ice = t * t * (3 - 2 * t);
+  }
+  const grip = ground.grip - ice * 0.25;
+  return {
+    front: mix(grip, ground.offGrip, front),
+    rear: mix(grip, ground.offGrip, rear),
+    drive: mix(ground.drive - ice * 0.18, ground.offDrive, rear),
+    drag: ground.drag * (front + rear) * 0.5,
+  };
+}
 function step(dt) {
   const spec = performanceSpec();
-  const offroad = worldId ? runoff(car.x, car.z) : 0;
-  const surface = [1, 0.78, 1.03, 0.96][worldId] * (1 - offroad * 0.3);
   let p = car,
     go = !!(keys.KeyW || keys.ArrowUp),
     stop = !!(keys.KeyS || keys.ArrowDown),
@@ -167,6 +202,8 @@ function step(dt) {
     fz = -cos(p.yaw),
     rx = -fz,
     rz = fx;
+  const contact = roadContact(p, fx, fz),
+    brakingGrip = (contact.front + contact.rear) * 0.5;
   // Project world motion onto the forward and right axes before applying tire forces.
   let u = p.vx * fx + p.vz * fz,
     l = p.vx * rx + p.vz * rz,
@@ -203,9 +240,11 @@ function step(dt) {
       ? 1.05
       : 9.25 - 6.78 * p.drift + counter * 2.35 + (1 - lock) * (assist ? 3.78 : 2.64) * p.drift;
   let fast = clamp((speed - 16) / 20);
-  let tire = spec.traction * surface * (1 + fast * 0.56 + (raceGrip ? 0.48 : 0));
-  gripF *= tire;
-  gripR *= tire;
+  let tire = spec.traction * (1 + fast * 0.56 + (raceGrip ? 0.48 : 0));
+  gripF *= tire * contact.front;
+  gripR *= tire * contact.rear;
+  // Acceleration on loose dust breaks the rear tires free earlier.
+  if (worldId === 3) gripR *= 1 - 0.08 * accel * rolling;
   if (!e)
     gripR +=
       p.drift * (fast * (raceGrip ? 4.6 : 1.75) + (setup[modelId][1] - 1) * 1.6 + (raceGrip ? 1.7 : 0));
@@ -213,15 +252,15 @@ function step(dt) {
     R = gripR * Math.tanh(rSlip * 6.1);
   let drive =
     p.gas > 0
-      ? accel * (spec.accel + p.drift * 1.4) * (1 - 0.36 * offroad) * (worldId === 1 ? 0.9 : 1)
-      : p.gas * max(0, 7.5 + min(0, u) * 0.73);
-  if (braking) drive = -Math.sign(u) * min(abs(u) / dt, (21 + fast * 6) * surface);
-  if (e) drive = -Math.sign(u) * min(abs(u) / dt, 4.2);
+      ? accel * (spec.accel + p.drift * 1.4) * contact.drive
+      : p.gas * max(0, 7.5 + min(0, u) * 0.73) * contact.drive;
+  if (braking) drive = -Math.sign(u) * min(abs(u) / dt, (21 + fast * 6) * brakingGrip);
+  if (e) drive = -Math.sign(u) * min(abs(u) / dt, 4.2 * contact.rear);
   const vmax = spec.speed / 3.6;
   let resist =
     ((spec.accel - 0.018 * vmax) * speed) / (vmax * vmax) +
     (gas && !braking ? 0.018 : 0.064) +
-    offroad * (0.33 + speed * 0.006) +
+    contact.drag * (1 + speed * 0.018) +
     p.drift * 0.027;
   let ax = drive * (1 - 0.63 * loose * clamp((speed - 4) / 6)) - F * sin(front),
     ay = (F * cos(front) + R) * (1 - 0.42 * loose);
