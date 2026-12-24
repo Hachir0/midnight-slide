@@ -160,10 +160,12 @@ function worldPass(cam, b, mirror) {
     floorShader.f("onTrack", 0);
     full();
     if (landscape) {
-      const { b, count } = landscape.strip;
-      floorShader.f("onTrack", 1);
+      const { b, count, sideCount } = landscape.strip;
       attrib(b, 1, 4);
       gl.disable(gl.DEPTH_TEST);
+      floorShader.f("onTrack", 2);
+      gl.drawArrays(gl.TRIANGLE_STRIP, count, sideCount);
+      floorShader.f("onTrack", 1);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, count);
       gl.enable(gl.DEPTH_TEST);
     }

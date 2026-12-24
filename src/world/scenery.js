@@ -41,18 +41,21 @@ function makeLandscape() {
     route = routes[worldId],
     chunks = [];
   const { data, gantry } = roadStrip(locationsData[worldId].nodes),
-    strip = { b: gl.createBuffer(), count: data.length / 4 };
+    links = sideStreetMesh(),
+    strip = { b: gl.createBuffer(), count: data.length / 4, sideCount: links.length / 4 };
   gl.bindBuffer(gl.ARRAY_BUFFER, strip.b);
-  gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+  gl.bufferData(gl.ARRAY_BUFFER, data.byteLength + links.byteLength, gl.STATIC_DRAW);
+  gl.bufferSubData(gl.ARRAY_BUFFER, 0, data);
+  gl.bufferSubData(gl.ARRAY_BUFFER, data.byteLength, links);
 
-  // Keep the original collision mask independent of the visual road and paint.
+  // R is the union of all drivable strips, G counts overlaps, B stores shadows.
   const c = sheet(3072);
   c.scale(3072 / 1066, 3072 / 1066);
   c.translate(533, 533);
   c.fillStyle = "#000";
   c.fillRect(-533, -533, 1066, 1066);
-  c.lineJoin = "round";
-  routePath(c);
+  c.lineJoin = c.lineCap = "round";
+  streetPath(c);
   function trace(width, color) {
     c.lineWidth = width;
     c.strokeStyle = color;
@@ -66,6 +69,15 @@ function makeLandscape() {
   const roadMask = new Uint8Array(1066 ** 2);
   for (let i = 0; i < roadMask.length; i++) roadMask[i] = rgba[4 * i];
   c.globalCompositeOperation = "lighter";
+  // Suppress paint and kerbs where two streets meet. Keep the pavement continuous.
+  routePath(c);
+  trace(roadWidth + 6, "#006000");
+  for (const [x, z, u, v] of streetPlans[worldId].links) {
+    c.beginPath();
+    c.moveTo(x, z);
+    c.lineTo(u, v);
+    trace(roadWidth + 6, "#006000");
+  }
   function shade(x, z, r, d, h = 0) {
     c.fillStyle = "rgba(0,0,255,.52)";
     c.beginPath();
@@ -247,8 +259,8 @@ function makeLandscape() {
     // Row of marina palms, a stone seawall and two piers. The wall also delimits the drivable coast.
     for (let j = 0; j < 20; j++) {
       let z = 320 - j * 28;
-      if (roadDistance(-402, z) > 21 && abs(z + 191) > 18) tree(-402, z, 10 + sin(j * 3.8) * 1.8);
-      if (roadDistance(-331, z) > 22) tree(-331, z, 12 + sin(j * 1.7) * 1.5);
+      if (streetDistance(-402, z) > 21 && abs(z + 191) > 18) tree(-402, z, 10 + sin(j * 3.8) * 1.8);
+      if (streetDistance(-331, z) > 22) tree(-331, z, 12 + sin(j * 1.7) * 1.5);
     }
     const edge = -421;
     box(edge, 0.57, 0, 1.3, 1.28, 1063, 0xf5ecd1);
@@ -298,7 +310,7 @@ function makeLandscape() {
         let x = midX + rnd(-61, 61),
           z = midZ + rnd(-61, 61);
         if (sea && (max(abs(x), abs(z)) > 478 || x < -401)) continue;
-        const d = roadDistance(x, z);
+        const d = streetDistance(x, z);
         if (d < 22) continue;
         if (a === 0 && d > 89 && abs(x) < 287 && (!sea || abs(x) < 185) && rnd() < 0.57)
           rock(x, z, rnd(34, snow ? 123 : 94), min(d * 0.47, 53));
@@ -312,13 +324,13 @@ function makeLandscape() {
     for (let j = 0; j < 40; j++) {
       let x = -302 + (j % 2 ? 1 : -1) * rnd(26, 42),
         z = 287 - j * 9;
-      if (roadDistance(x, z) > 22) tree(x, z, rnd(10, 18));
+      if (streetDistance(x, z) > 22) tree(x, z, rnd(10, 18));
     }
   if (!sea && !snow) {
     for (let j = 0; j < 52; j++) {
       let x = -390 + (j % 2 ? 1 : -1) * rnd(26, 68),
         z = 288 - j * 10;
-      if (roadDistance(x, z) < 24) continue;
+      if (streetDistance(x, z) < 24) continue;
       if (j % 4 === 0) rock(x, z, rnd(6, 23), rnd(4, 8));
       else tree(x, z, rnd(2, 5));
     }
@@ -331,6 +343,7 @@ function makeLandscape() {
       ang = atan2(u - x, z - v);
     for (let s of [-1, 1]) {
       const off = s * 8.4;
+      if (streetDistance(x + off * cos(ang), z + off * sin(ang)) < 8) continue;
       local = mat(tr(x + off * cos(ang), 0, z + off * sin(ang)), ry(-ang));
       box(0, 0.66, 0, 0.13, 1.32, 0.19, white);
       box(0, 1.08, 0, 0.15, 0.32, 0.21, snow ? 0xff3635 : 0x11161a);
@@ -339,6 +352,7 @@ function makeLandscape() {
     if (j % 22 === 0) {
       local = mat(tr(x, 0, z), ry(-ang));
       for (let s of [-1, 1]) {
+        if (streetDistance(x + s * 9.25 * cos(ang), z + s * 9.25 * sin(ang)) < 8.6) continue;
         box(s * 9.25, 2, 0, 0.105, 4, 0.105, black);
         box(
           s * 9.25,
@@ -366,8 +380,10 @@ function makeLandscape() {
     if (abs(angle) < 0.47) continue;
     const dir = inbound + angle * 0.5,
       sign = Math.sign(angle);
+    const x = a[0] - sign * 9.6 * cos(dir), z = a[1] - sign * 9.6 * sin(dir);
+    if (streetDistance(x, z) < 9.3) continue;
     local = mat(
-      tr(a[0] - sign * 9.6 * cos(dir), 0, a[1] - sign * 9.6 * sin(dir)),
+      tr(x, 0, z),
       ry(-inbound - sign * 0.14),
     );
     box(0, 1.7, 0, 0.18, 3.4, 0.15, 0x374458);

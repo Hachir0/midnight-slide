@@ -204,14 +204,14 @@ vec3 roadPaint(vec3 base,float grain){
   float side=abs(lane.x),s=lane.y;
   float dash=pattern(s,12.,5.,pixel.y)*band(side,.105,pixel.x);
   float edge=band(side-6.49,.095,pixel.x);
-  float curb=band(side-7.15,.29,pixel.x);
+  float curb=onTrack<1.5?band(side-7.15,.29,pixel.x):0.;
   float red=pattern(s,6.,3.,pixel.y);
   vec3 white=vec3(.95,.94,.88),yellow=vec3(1.,.75,.22);
   vec3 curbColor=mix(white,vec3(.84,.15,.10),red);
   float cell=6.4/8.;
   float check=pattern(lane.x+.5*cell,2.*cell,cell,pixel.x);
   float row=pattern(s+.5,2.,1.,pixel.y);
-  float finish=band(s,1.,pixel.y)*band(side,6.4,pixel.x);
+  float finish=onTrack<1.5?band(s,1.,pixel.y)*band(side,6.4,pixel.x):0.;
   vec3 flag=mix(vec3(.12,.13,.15),white,mix(check,1.-check,row));
   float tint=.84+.16*grain;
   base=mix(base,yellow*tint,dash);
@@ -265,7 +265,7 @@ void main(){
     c=vec3(.058,.071,.12)*(.45+g)+mark.rgb*(.17+.53*g)*smoothstep(.05,.46,g);
     c+=refl*(.24+.51*wet+.25*fres)*(.57+.86*g);
   }else{
-    float shadow=texture(road,x/1066.+.5).b;
+    vec3 mask=texture(road,x/1066.+.5).rgb;
     vec3 dirt=snow?vec3(.89,.94,.99):sea?vec3(.58,.69,.32):vec3(.824,.452,.239);
     dirt*=.66+.48*w+.24*g;
     if(sea)dirt=mix(dirt,vec3(.95,.83,.62)*(.72+.42*g),smoothstep(402.,433.,max(-x.x,max(abs(x.x),abs(x.y))-51.)+n.r*16.));
@@ -281,12 +281,14 @@ void main(){
         asphalt*=.72+.39*g+.17*w;
         if(!sea)asphalt=mix(asphalt,dirt,.22*smoothstep(4.5,8.,side+n.r));
       }
-      asphalt=roadPaint(asphalt,g);
+      float junction=smoothstep(.42,.70,mask.g);
+      asphalt=mix(roadPaint(asphalt,g),asphalt,junction);
       pavement=1.-smoothstep(7.65,7.85,side);
-      float shoulder=1.-smoothstep(7.75,9.,side);
+      pavement=max(pavement,smoothstep(.45,1.,mask.r)*junction);
+      float shoulder=max(1.-smoothstep(7.75,9.,side),junction*mask.r);
       c=mix(dirt,asphalt,mix(.32*shoulder,1.,pavement));
     }
-    c*=1.-min(.51,shadow*.82);
+    c*=1.-min(.51,mask.b*.82);
     if(snow)c=mix(c,refl,(.145+.28*wet)*pavement);
     vec3 light=snow?vec3(.78,.89,.98):sea?vec3(.76,.87,.96):vec3(1.,.68,.46);
     c=mix(c,light,1.-exp(-max(0.,t-40.)*.0022));

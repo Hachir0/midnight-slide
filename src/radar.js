@@ -65,7 +65,7 @@ function bakeMap() {
       else disk(c, x, z, r, "#10192c71", "#adddff32", 1.3);
     }
     c.lineJoin = "round";
-    routePath(c);
+    streetPath(c);
     roadLine(c, roadWidth + 5, "#0b1325");
     roadLine(c, roadWidth + 2, "#abc1d5");
     roadLine(c, roadWidth, "#51647c");

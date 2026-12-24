@@ -158,18 +158,9 @@ let originalCity,
 function rememberCity() {
   originalCity = { spots: spots.slice(), blocks: blocks.slice(), islands: islands.slice() };
 }
-function roadDistance(x, z) {
-  let d = 1e8;
-  for (let [a, b] of routes[worldId].samples) {
-    const u = x - a,
-      v = z - b;
-    d = min(d, u * u + v * v);
-  }
-  return sqrt(d);
-}
 function runoff(x, z) {
-  const ax = round(x + 533),
-    az = round(z + 533);
+  const ax = floor(x + 533),
+    az = floor(z + 533);
   if (ax < 0 || ax >= 1066 || az < 0 || az >= 1066) return 1;
   return 1 - landscape.roadMask[az * 1066 + ax] / 255;
 }
@@ -197,6 +188,9 @@ function useWorld(i, remember = true) {
       let [x, z, yaw] = routes[i].gates[floor((j * loc.nodes.length) / loc.names.length)];
       spots.push([name, x - 2.7 * cos(yaw), z - 2.7 * sin(yaw), yaw, j ? loc.road : "Старт гонки"]);
     });
+    for (const [name, x, z, yaw, desc] of streetPlans[i].stops) {
+      spots.push([name, x - 2.7 * cos(yaw), z - 2.7 * sin(yaw), yaw, desc]);
+    }
     const saved = seed;
     seed = 1209 + worldId * 71;
     landscape = makeLandscape();
@@ -231,6 +225,12 @@ function trackGraphic(canvas, i) {
   c.translate(w / 2, h / 2);
   c.scale(h / 970, h / 970);
   c.lineJoin = "round";
+  if (i) {
+    streetPath(c, i);
+    c.lineWidth = 12;
+    c.strokeStyle = locationsData[i].color + "99";
+    c.stroke();
+  }
   routePath(c, i);
   c.lineWidth = 42;
   c.strokeStyle = "#091225";
