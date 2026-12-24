@@ -7,13 +7,15 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 // A northbound road with a crossing at z = -32. Count draw ranges without WebGL.
-function setup(worldId) {
+function setup(worldId, links = [], sites = []) {
   const samples = Array.from({ length: 22 }, (_, i) => [0, -8 * i]);
   const calls = [], deleted = [], hits = [], messages = [];
   const context = vm.createContext({
     worldId,
     roadWidth: 15.5,
     routes: { [worldId]: { samples } },
+    streetPlans: { [worldId]: { links } },
+    townSites: () => sites,
     streetDistance: (x, z) => Math.min(Math.abs(x), Math.abs(z + 32)),
     atLoop: (points, i) => points[i % points.length],
     world: { m() {} },
@@ -61,6 +63,13 @@ test("reflectors stay off junctions, batch together and release their buffers on
     scene.free();
     assert.deepEqual(new Set(scene.deleted), new Set([scene.mesh.b, ...scene.parts.map((part) => part.mesh.b)]));
   }
+});
+
+test("the open road has posts on both sides and clear shop entrances", () => {
+  const scene = setup(2, [[0, -32, 132, -32]], [{ x: 66, z: -50 }]);
+  const posts = scene.items.filter((p) => p.x > 10);
+  assert.ok(posts.some((p) => p.z < -32) && posts.some((p) => p.z > -32));
+  assert.ok(posts.every((p) => Math.abs(p.x - 66) > 24));
 });
 
 test("a post responds to a bumper once and only returns when the car has left", () => {

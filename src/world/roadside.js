@@ -45,18 +45,14 @@ function makeRoadside() {
       { y: 1.34, radius: 0.44, build: torso },
       { y: 1.91, radius: 0.33, build: head },
     ];
-  for (let j = 2; j < samples.length; j += 2) {
-    if (j % 22 === 0) continue; // Leave the gate banners clear.
-    const [cx, cz] = samples[j],
-      [x0, z0] = samples[j - 1],
-      [x1, z1] = atLoop(samples, j + 1),
-      yaw = atan2(x1 - x0, z0 - z1);
+  function pair(cx, cz, yaw, snowSide, shortcut = false) {
     for (const side of [-1, 1]) {
-      const snowy = winter && j % 16 === 2 && side === (j % 32 === 2 ? 1 : -1),
+      const snowy = winter && side === snowSide,
         offset = side * (roadWidth / 2 + (snowy ? 0.97 : 0.65)),
         x = cx + offset * cos(yaw),
         z = cz + offset * sin(yaw);
       if (streetDistance(x, z) < roadWidth / 2 + (snowy ? 0.67 : 0.25)) continue;
+      if (shortcut && items.some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < 36)) continue;
       const angle = -yaw - (snowy ? side * 0.66 : 0),
         parts = snowy ? snowman : post,
         first = verts.length / 12;
@@ -69,6 +65,24 @@ function makeRoadside() {
         part.build();
       }
       items.push({ x, z, angle, parts, snowy, first, end: verts.length / 12, flight: null });
+    }
+  }
+  for (let j = 2; j < samples.length; j += 2) {
+    if (j % 22 === 0) continue; // Leave the gate banners clear.
+    const [x0, z0] = samples[j - 1],
+      [x1, z1] = atLoop(samples, j + 1),
+      snowSide = j % 16 === 2 ? (j % 32 === 2 ? 1 : -1) : 0;
+    pair(...samples[j], atan2(x1 - x0, z0 - z1), snowSide);
+  }
+  // Continue the reflectors on open shortcuts, leaving town frontages clear.
+  const sites = townSites();
+  for (const [x, z, u, v] of streetPlans[worldId].links) {
+    const yaw = atan2(u - x, z - v),
+      count = floor(hypot(u - x, v - z) / 22);
+    for (let j = 1; j < count; j++) {
+      const cx = mix(x, u, j / count), cz = mix(z, v, j / count);
+      if (sites.some((p) => (p.x - cx) ** 2 + (p.z - cz) ** 2 < 32 ** 2)) continue;
+      pair(cx, cz, yaw, j % 6 === 2 ? (j % 12 === 2 ? 1 : -1) : 0, true);
     }
   }
   local = id;
