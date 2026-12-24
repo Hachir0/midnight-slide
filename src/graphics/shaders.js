@@ -13,8 +13,8 @@ in vec2 uv;
 out vec4 outColor;
 uniform vec3 eye,forward,right,top,lens;
 uniform float climate;
-vec3 viewDir(){
-  return normalize(forward+right*((uv.x*2.-1.-lens.z)*lens.x)+top*((uv.y*2.-1.)*lens.y));
+vec3 viewDir(vec2 st){
+  return normalize(forward+right*((st.x*2.-1.-lens.z)*lens.x)+top*((st.y*2.-1.)*lens.y));
 }
 float sat(float f){
   return clamp(f,0.,1.);
@@ -31,7 +31,7 @@ const sky = program(
     `
 uniform sampler2D noiseMap;
 void main(){
-  vec3 d=viewDir();
+  vec3 d=viewDir(uv);
   float h=max(.0,d.y),sun=pow(max(0.,dot(d,normalize(vec3(-.72,.05,-.8)))),5.);
   vec3 col=mix(vec3(.48,.245,.5),vec3(.11,.145,.38),smoothstep(.0,.34,h));
   col=mix(col,vec3(.017,.032,.105),smoothstep(.15,.82,h));
@@ -150,6 +150,7 @@ void main(){
     c=C*(vec3(.42,.49,.79)+vec3(.32,.23,.26)*max(0.,n.y)+vec3(.10,.015,.05)*n.z);
   }
   if(climate>.5){
+  bool snow=climate<1.5,sea=climate>1.5&&climate<2.5;
   float sun=sat(dot(n,normalize(vec3(.53,.73,-.52))));
   vec3 sunColor=snow?vec3(.99,.88,.73):sea?vec3(1.,.94,.76):vec3(1.,.65,.32);
   if(kind==0)c=C*(vec3(.52,.61,.765)+sun*sunColor*.51+n.y*.076);
@@ -165,19 +166,66 @@ void main(){
 `,
 );
 const floorShader = program(
-  screen,
+  `
+layout(location=0) in vec4 track;
+uniform mat4 vp;
+uniform float onTrack;
+out vec2 uv,lane;
+void main(){
+  if(onTrack>.5){
+    gl_Position=vp*vec4(track.x,0.,track.y,1.);
+    lane=track.zw;
+  }else{
+    vec2 corner=vec2((gl_VertexID<<1)&2,gl_VertexID&2);
+    gl_Position=vec4(corner*2.-1.,0.,1.);
+    lane=vec2(0.);
+  }
+  uv=(gl_Position.xy+gl_Position.w)*.5;
+}
+`,
   ray +
     `
 uniform sampler2D mirrorMap,noiseMap,road,street;
 uniform vec3 buddy;
 uniform vec3 car,axis;
-uniform float brake;
+uniform float brake,onTrack;
+in vec2 lane;
+
+// Fraction of a pixel covered by a stripe, including lines thinner than a pixel.
+float band(float offset,float halfWidth,float pixel){
+  return min(2.*halfWidth/pixel,sat((halfWidth-abs(offset))/pixel+.5));
+}
+float pattern(float s,float period,float width,float pixel){
+  float stripe=band(mod(s,period)-period*.5,width*.5,pixel);
+  return mix(stripe,width/period,smoothstep(.35,1.,pixel/period));
+}
+vec3 roadPaint(vec3 base,float grain){
+  vec2 pixel=max(fwidth(lane),vec2(.0001));
+  float side=abs(lane.x),s=lane.y;
+  float dash=pattern(s,12.,5.,pixel.y)*band(side,.135,pixel.x);
+  float edge=band(side-12.86,.12,pixel.x);
+  float curb=band(side-14.22,.47,pixel.x);
+  float red=pattern(s,6.,3.,pixel.y);
+  vec3 white=vec3(.95,.94,.88),yellow=vec3(1.,.75,.22);
+  vec3 curbColor=mix(white,vec3(.84,.15,.10),red);
+  float cell=12.74/13.;
+  float check=pattern(lane.x+.5*cell,2.*cell,cell,pixel.x);
+  float row=pattern(s+.5,2.,1.,pixel.y);
+  float finish=band(s,1.,pixel.y)*band(side,12.74,pixel.x);
+  vec3 flag=mix(vec3(.12,.13,.15),white,mix(check,1.-check,row));
+  float tint=.84+.16*grain;
+  base=mix(base,yellow*tint,dash);
+  base=mix(base,white*tint,edge);
+  base=mix(base,curbColor*tint,curb);
+  return mix(base,flag*tint,finish);
+}
 void main(){
-  vec3 d=viewDir();
+  // Recover screen UV after perspective interpolation of the track vertices.
+  vec2 st=uv*gl_FragCoord.w;
+  vec3 d=viewDir(st);
   if(d.y>=-.0001)discard;
   float t=-eye.y/d.y;
   vec3 p=eye+d*t;
-  vec2 st=uv;
   vec2 x=p.xz,q=vec2(st.x,1.-st.y);
   bool city=climate<.5,snow=climate>.5&&climate<1.5,sea=climate>1.5&&climate<2.5;
   if(max(abs(x.x),abs(x.y))>532.5||(sea&&x.x< -421.)){
@@ -203,7 +251,7 @@ void main(){
   float g=grain.g*.5+n.g*.3+n.r*.2;
   float wet=0.;
   vec3 refl=vec3(0.);
-  if(city||snow){
+  if(city||(snow&&onTrack>.5)){
     wet=smoothstep(.23,.72,w*.55+n.r*.3+grain.r*.15);
     vec2 shift=(vec2(n.r-.5,n.b-.5)*.045+(grain.gb-.5)*.025+(n.ga-.5)*.023)*(1.19-.69*wet)*vec2(.46,1.55);
     float lod=1.1+(1.-wet)*2.1;
@@ -217,22 +265,32 @@ void main(){
     c=vec3(.058,.071,.12)*(.45+g)+mark.rgb*(.17+.53*g)*smoothstep(.05,.46,g);
     c+=refl*(.24+.51*wet+.25*fres)*(.57+.86*g);
   }else{
-  vec3 mask=texture(road,x/1066.+.5).rgb;
-  vec3 dirt=snow?vec3(.89,.94,.99):sea?vec3(.58,.69,.32):vec3(.824,.452,.239);
-  dirt*=.66+.48*w+.24*g;
-  if(sea)dirt=mix(dirt,vec3(.95,.83,.62)*(.72+.42*g),smoothstep(402.,433.,max(-x.x,max(abs(x.x),abs(x.y))-51.)+n.r*16.));
-  vec3 asphalt=snow?mix(vec3(.28,.35,.448),vec3(.79,.855,.94),wet):
-    sea?vec3(.285,.32,.356):vec3(.336,.279,.271);
-  asphalt*=.63+.69*g+.12*w;
-  vec3 lane=mix(vec3(.98,.94,.85),vec3(.86,.12,.08),smoothstep(.19,.25,mask.g)*(1.-smoothstep(.26,.31,mask.g)));
-  lane=mix(lane,vec3(1.,.785,.29),smoothstep(.70,.795,mask.g)*(1.-smoothstep(.812,.84,mask.g)));
-  asphalt=mix(asphalt,lane*(.77+.3*g),smoothstep(.03,.20,mask.g));
-  c=mix(dirt,asphalt,smoothstep(.24,.93,mask.r));
-  c*=1.-min(.51,mask.b*.82);
-  if(snow)c=mix(c,refl,(.145+.28*wet)*mask.r);
-  vec3 light=snow?vec3(.78,.89,.98):sea?vec3(.76,.87,.96):vec3(1.,.68,.46);
-  c=mix(c,light,1.-exp(-max(0.,t-40.)*.0022));
- }
+    float shadow=texture(road,x/1066.+.5).b;
+    vec3 dirt=snow?vec3(.89,.94,.99):sea?vec3(.58,.69,.32):vec3(.824,.452,.239);
+    dirt*=.66+.48*w+.24*g;
+    if(sea)dirt=mix(dirt,vec3(.95,.83,.62)*(.72+.42*g),smoothstep(402.,433.,max(-x.x,max(abs(x.x),abs(x.y))-51.)+n.r*16.));
+    c=dirt;
+    float pavement=0.;
+    if(onTrack>.5){
+      float side=abs(lane.x);
+      vec3 asphalt;
+      if(snow){
+        asphalt=mix(vec3(.28,.35,.448),vec3(.79,.855,.94),wet)*(.63+.69*g+.12*w);
+      }else{
+        asphalt=sea?vec3(.27,.302,.327):vec3(.325,.288,.272);
+        asphalt*=.72+.39*g+.17*w;
+        if(!sea)asphalt=mix(asphalt,dirt,.22*smoothstep(9.,16.,side+n.r));
+      }
+      asphalt=roadPaint(asphalt,g);
+      pavement=1.-smoothstep(15.35,15.65,side);
+      float shoulder=1.-smoothstep(15.5,18.,side);
+      c=mix(dirt,asphalt,mix(.32*shoulder,1.,pavement));
+    }
+    c*=1.-min(.51,shadow*.82);
+    if(snow)c=mix(c,refl,(.145+.28*wet)*pavement);
+    vec3 light=snow?vec3(.78,.89,.98):sea?vec3(.76,.87,.96):vec3(1.,.68,.46);
+    c=mix(c,light,1.-exp(-max(0.,t-40.)*.0022));
+  }
   vec2 delta=x-car.xz;
   vec2 a=vec2(dot(delta,axis.zx*vec2(-1.,1.)),dot(delta,axis.xz));
   float ao=length(a/vec2(1.42,2.77));

@@ -157,7 +157,16 @@ function worldPass(cam, b, mirror) {
     floorShader.v("car", [car.x, 0, car.z]);
     floorShader.v("axis", [sin(car.yaw), 0, -cos(car.yaw)]);
     floorShader.f("brake", car.brake);
+    floorShader.f("onTrack", 0);
     full();
+    if (landscape) {
+      const { b, count } = landscape.strip;
+      floorShader.f("onTrack", 1);
+      attrib(b, 1, 4);
+      gl.disable(gl.DEPTH_TEST);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, count);
+      gl.enable(gl.DEPTH_TEST);
+    }
     setWorld(cam, co(paints[paintIndex]));
     if (skids.length && skidMesh) {
       gl.depthMask(false);

@@ -160,12 +160,12 @@ function makeMesh() {
   verts = [];
   return { b, count };
 }
-function attrib(b, n) {
+function attrib(b, n, size = 3) {
   gl.bindBuffer(gl.ARRAY_BUFFER, b);
   for (let i = 0; i < 4; i++) {
     if (i < n) {
       gl.enableVertexAttribArray(i);
-      gl.vertexAttribPointer(i, 3, gl.FLOAT, false, n * 12, i * 12);
+      gl.vertexAttribPointer(i, size, gl.FLOAT, false, n * size * 4, i * size * 4);
     } else gl.disableVertexAttribArray(i);
   }
 }

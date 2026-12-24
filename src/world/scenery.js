@@ -1,20 +1,59 @@
 "use strict";
-// A painted track mask stores asphalt, lane markings and cast shadows in R, G and B.
+// Each pair of vertices spans the road. Interpolate lateral and longitudinal
+// distances in metres so the paint stays sharp even close to the camera.
+function roadStrip(nodes) {
+  const steps = 144,
+    halfWidth = 19, // Include the shoulders and their transition into the terrain.
+    points = [],
+    distances = [0];
+  for (let i = 0; i < nodes.length; i++) {
+    for (let j = 0; j < steps; j++) points.push(curvePoint(nodes, i, j / steps));
+  }
+  const count = points.length;
+  for (let i = 0; i < count; i++) {
+    const [x, z] = points[i],
+      [u, v] = atLoop(points, i + 1);
+    distances.push(distances[i] + hypot(u - x, v - z));
+  }
+  // Fit whole dash periods to the loop. The gantry sits about 21 m before spawn.
+  const length = distances[count],
+    scale = (12 * round(length / 12)) / length,
+    start = distances.findIndex((s) => s >= length - 21),
+    data = new Float32Array((count + 1) * 8);
+  let gantry;
+  for (let i = 0; i <= count; i++) {
+    const [x, z] = atLoop(points, i),
+      [a, b] = atLoop(points, i - 1),
+      [u, v] = atLoop(points, i + 1),
+      angle = atan2(u - a, b - v),
+      dx = halfWidth * cos(angle),
+      dz = halfWidth * sin(angle),
+      along = (distances[i] - distances[start]) * scale;
+    if (i === start) gantry = [x, z, angle];
+    data.set([x - dx, z - dz, -halfWidth, along, x + dx, z + dz, halfWidth, along], i * 8);
+  }
+  return { data, gantry };
+}
+
 function makeLandscape() {
   const snow = worldId === 1,
     sea = worldId === 2,
     route = routes[worldId],
     chunks = [];
-  const scale = 3072 / 1066,
-    c = sheet(3072);
-  c.scale(scale, scale);
+  const { data, gantry } = roadStrip(locationsData[worldId].nodes),
+    strip = { b: gl.createBuffer(), count: data.length / 4 };
+  gl.bindBuffer(gl.ARRAY_BUFFER, strip.b);
+  gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+
+  // Keep the original collision mask independent of the visual road and paint.
+  const c = sheet(3072);
+  c.scale(3072 / 1066, 3072 / 1066);
   c.translate(533, 533);
   c.fillStyle = "#000";
   c.fillRect(-533, -533, 1066, 1066);
   c.lineJoin = "round";
-  function trace(width, color, dash = []) {
-    routePath(c);
-    c.setLineDash(dash);
+  routePath(c);
+  function trace(width, color) {
     c.lineWidth = width;
     c.strokeStyle = color;
     c.stroke();
@@ -26,22 +65,6 @@ function makeLandscape() {
   const rgba = low.getImageData(0, 0, 1066, 1066).data;
   const roadMask = new Uint8Array(1066 ** 2);
   for (let i = 0; i < roadMask.length; i++) roadMask[i] = rgba[4 * i];
-  trace(29.4, "#fff000");
-  trace(29.4, "#ff4200", [3, 3]);
-  trace(27.5, "#ff0000");
-  trace(26, "#ffdb00");
-  trace(25.44, "#ff0000");
-  trace(0.36, "#ffcc00", [5, 7]);
-  const [sx, sz, sa] = route.gates[0];
-  c.save();
-  c.translate(sx - 21 * sin(sa), sz + 21 * cos(sa));
-  c.rotate(sa);
-  for (let j = 0; j < 2; j++)
-    for (let k = -13; k < 13; k++) {
-      c.fillStyle = (j + k) % 2 ? "#fff000" : "#a00000";
-      c.fillRect(k, j - 1, 1, 1);
-    }
-  c.restore();
   c.globalCompositeOperation = "lighter";
   function shade(x, z, r, d, h = 0) {
     c.fillStyle = "rgba(0,0,255,.52)";
@@ -354,7 +377,8 @@ function makeLandscape() {
         box(0.64 * k, 0.396 * s + 2.52, 0.083, 0.46, 1.34, 0.08, 0x191c24, 1, rz(sign * s * 0.694));
     local = id;
   }
-  local = mat(tr(sx - 21 * sin(sa), 0, sz + 21 * cos(sa)), ry(-sa));
+  const [sx, sz, sa] = gantry;
+  local = mat(tr(sx, 0, sz), ry(-sa));
   for (let s of [-1, 1]) box(s * 15.3, 4, 0, 0.77, 8, 1.28, 0x222938);
   box(0, 8, 0, 31.5, 1.6, 1.31, 0x182338);
   for (let j = -19; j < 20; j++)
@@ -362,7 +386,7 @@ function makeLandscape() {
       if ((j + n) % 2) box(j * 0.775, 7.62 + n * 0.77, 0, 0.773, 0.77, 1.35, 0xf6f7f9, 1);
   local = id;
   flush(0, 0, 2000);
-  return { texture: upload(c.canvas), chunks, roadMask };
+  return { texture: upload(c.canvas), strip, chunks, roadMask };
 }
 function drawLandscape(cam) {
   world.f("facade", 1);
