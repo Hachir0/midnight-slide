@@ -380,10 +380,11 @@ function makeLandscape() {
   const [sx, sz, sa] = gantry;
   local = mat(tr(sx, 0, sz), ry(-sa));
   for (let s of [-1, 1]) box(s * 15.3, 4, 0, 0.77, 8, 1.28, 0x222938);
-  box(0, 8, 0, 31.5, 1.6, 1.31, 0x182338);
+  // Build the beam out of tiles so the flag never fights an underlying face for depth.
+  const tile = 31.5 / 39;
   for (let j = -19; j < 20; j++)
     for (let n = 0; n < 2; n++)
-      if ((j + n) % 2) box(j * 0.775, 7.62 + n * 0.77, 0, 0.773, 0.77, 1.35, 0xf6f7f9, 1);
+      box(j * tile, 7.6 + n * 0.8, 0, tile, 0.8, 1.31, (j + n) % 2 ? 0xf6f7f9 : 0x182338, 1);
   local = id;
   flush(0, 0, 2000);
   return { texture: upload(c.canvas), strip, chunks, roadMask };
