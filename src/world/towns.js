@@ -73,6 +73,17 @@ function townAtlas(styles) {
   return upload(c.canvas);
 }
 
+// Prefer a frontage visible just ahead of the first town fast-travel stop.
+function townLandmark(sites) {
+  const [, sx, sz, a] = streetPlans[worldId].stops[0];
+  function score({ x, z, yaw }) {
+    const along = (x - sx) * sin(a) - (z - sz) * cos(a),
+      side = (x - sx) * cos(a) + (z - sz) * sin(a);
+    return hypot(along - 35, abs(side) - 18) + (side * sin(a - yaw) < -10 ? 0 : 55);
+  }
+  return sites.slice().sort((a, b) => score(a) - score(b))[0];
+}
+
 function makeTowns(flush, shade) {
   const snow = worldId === 1,
     sea = worldId === 2,
@@ -254,16 +265,9 @@ function makeTowns(flush, shade) {
     solid(0, -6.5, 15, 0.42, wood);
   }
 
-  // Prefer a frontage visible just ahead of the first town fast-travel stop.
   const sites = townSites(),
-    [, sx, sz, a] = streetPlans[worldId].stops[0];
-  function score({ x, z, yaw }) {
-    const along = (x - sx) * sin(a) - (z - sz) * cos(a),
-      side = (x - sx) * cos(a) + (z - sz) * sin(a);
-    return hypot(along - 35, abs(side) - 18) + (side * sin(a - yaw) < -10 ? 0 : 55);
-  }
-  const landmark = sites.slice().sort((a, b) => score(a) - score(b))[0];
-  const groups = new Map();
+    landmark = townLandmark(sites),
+    groups = new Map();
   sites.forEach((site, index) => {
     const x = floor(site.x / 96) * 96 + 48,
       z = floor(site.z / 96) * 96 + 48,
