@@ -17,6 +17,14 @@ Open **«Тюнинг»** to change power, tires, wing, rims, stripes, paint and
 
 Choose the neon city, snowy mountain pass, sunny coast or red canyon. **Tab** opens a live map while you drive. Press **Tab** again or **Esc** to close it. The minimap shows both drivers and highlights the next race gate.
 
+Outside Tokyo, roads are 15.5 m wide. Explore 52 connecting streets and shortcuts across the three maps. In free drive, press **Tab** and pick stop **06** to visit each town.
+
+- **Snowy pass → «Ратуша»** takes you to the clock tower. Start braking earlier on blue ice than on packed snow.
+- **Coast → «Променад»** leads past hotels and cafés. Dry asphalt has the most grip. Grass offers less.
+- **Red canyon → «Родео»** puts you by the corral. Turn off the cracked highway to feel how loose sand slows acceleration.
+
+Hitting a post or snowman slows you down. Objects return after 12 seconds once you are more than 50 m away. Each player sees their own impacts in multiplayer.
+
 Press **G** to race the clock. In a two-player session, the host selects the map. Either player can press **G** and choose **«Вызвать друга»**. The second player presses **G** to accept. Wait for the shared countdown and pass through the gates in order. **R** returns to the previous gate. The timer runs while menus are open. Wait at the finish to compare times or offer a rematch.
 
 Both players and the LAN server need version 3.1. Replace the whole LAN package when upgrading.
