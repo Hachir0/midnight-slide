@@ -57,7 +57,11 @@ const tr = (x = 0, y = 0, z = 0) => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z
   rz = (a) => [cos(a), sin(a), 0, 0, -sin(a), cos(a), 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
   transform = (m, p, w = 1) =>
     [0, 1, 2].map((i) => m[i] * p[0] + m[4 + i] * p[1] + m[8 + i] * p[2] + m[12 + i] * w);
-function camera(eye, dir, top, fy, aspect, shift = 0) {
+function camera(eye, dir, top, fy, aspect, shift = 0, landscapeView = false) {
+  // The outer mountain ring needs a 2 km far plane. Move the near plane to
+  // 20 cm for better depth precision on signs and facades in those worlds.
+  const depth = landscapeView ? -1.0002 : -1.00016,
+    offset = landscapeView ? -0.40004 : -0.14001;
   let f = unit(dir),
     r = unit(cross(f, top)),
     u = cross(r, f),
@@ -88,6 +92,6 @@ function camera(eye, dir, top, fy, aspect, shift = 0) {
     sy: 1 / s,
     sx: aspect / s,
     shift,
-    vp: mat([s / aspect, 0, 0, 0, 0, s, 0, 0, -shift, 0, -1.00016, -1, 0, 0, -0.14001, 0], v),
+    vp: mat([s / aspect, 0, 0, 0, 0, s, 0, 0, -shift, 0, depth, -1, 0, 0, offset, 0], v),
   };
 }

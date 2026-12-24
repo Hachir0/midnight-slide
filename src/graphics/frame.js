@@ -274,12 +274,12 @@ function render() {
     2 * Math.atan((land ? 0.691 : 0.519) / ar),
     menu,
   );
-  const cam = camera(eye, dir, up, fovy, ar, shift);
+  const cam = camera(eye, dir, up, fovy, ar, shift, worldId !== 0);
   peerMarker(cam);
   if (!worldId) visibleStreets(cam);
   // The coast still needs the mirror for the sea. The canyon has no reflective ground.
   if (worldId !== 3) {
-    const mirror = camera([eye[0], -eye[1], eye[2]], [dir[0], -dir[1], dir[2]], up, fovy, ar, shift);
+    const mirror = camera([eye[0], -eye[1], eye[2]], [dir[0], -dir[1], dir[2]], up, fovy, ar, shift, worldId !== 0);
     worldPass(mirror, reflectRT, true);
     gl.bindTexture(gl.TEXTURE_2D, reflectRT.t);
     gl.generateMipmap(gl.TEXTURE_2D);
