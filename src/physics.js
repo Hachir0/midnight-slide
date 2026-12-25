@@ -86,6 +86,8 @@ function reset() {
     rear: 0,
     rpm: 1200,
     gear: 1,
+    shift: 0,
+    boost: 0,
     scrub: 0,
     deep: false,
     rotation: 0,
@@ -195,6 +197,35 @@ function roadContact(p, fx, fz, frontArm, rearArm, diff) {
   trackContact.drag = ground.drag * (front + rear) * 0.5;
   return trackContact;
 }
+// Road speed selects a ratio. Wheelspin raises revs without forcing shifts
+// mid-drift. Separate downshift thresholds prevent hunting near a change.
+function powertrain(p, vehicle, spec, speed, backing, dt) {
+  const { gears, shiftTime, redline, turbo } = vehicle,
+    kmh = speed * 3.6 * (vehicle.v / spec.speed),
+    throttle = max(0, p.gas);
+  p.shift = max(0, p.shift - dt);
+  if (backing || p.gear < 0 || speed < 1) {
+    p.gear = backing ? -1 : 1;
+    p.shift = 0;
+  } else if (!p.shift) {
+    const old = p.gear;
+    if (old < gears.length && kmh >= gears[old - 1] * 0.96) p.gear++;
+    else if (old > 1 && kmh < gears[old - 2] * 0.73) p.gear--;
+    if (old !== p.gear) p.shift = shiftTime;
+  }
+  const ratio = kmh / (backing ? 43 : gears[p.gear - 1]),
+    wheelspin = backing ? 0 : p.drift * throttle * (1 - vehicle.frontDrive) * 0.39,
+    rev = max(1100 + abs(p.gas) * 1500, (ratio + wheelspin) * redline);
+  p.rpm = damp(p.rpm, min(redline, rev), 15, dt);
+  if (turbo) {
+    const target = throttle * clamp((p.rpm / redline - 0.23) / 0.37);
+    p.boost = damp(p.boost, target, target > p.boost ? 1 / vehicle.spoolTime : 6, dt);
+  }
+  // The clutch softens the torque interruption and progressively re-engages.
+  const clutch = 1 - 0.72 * (p.shift / shiftTime),
+    torque = p.gear <= 1 ? 1 : 0.82 + 0.18 * clamp((ratio + wheelspin - 0.4) / 0.42);
+  return throttle * clutch * torque * (1 - turbo * (1 - p.boost));
+}
 function step(dt) {
   // Distances from the centre of mass to the axles follow from static balance.
   const vehicle = fleet[modelId],
@@ -228,7 +259,8 @@ function step(dt) {
   let gas = braking ? 0 : go ? 1 : stop ? -1 : 0;
   p.gas = damp(p.gas, gas, gas ? 11 : 15, dt);
   p.brake = braking || handbrake ? 1 : 0;
-  let accel = max(p.gas, 0),
+  const backing = u < -0.5 && !go && abs(p.r) < 1.6;
+  let accel = powertrain(p, vehicle, spec, speed, backing, dt),
     lock = abs(steer),
     rolling = clamp((speed - 1) / 5);
   let counter = clamp(steer * Math.sign(l)) * clamp(abs(l) * 0.45);
@@ -354,13 +386,6 @@ function step(dt) {
   p.scrub =
     clamp((wheelSpeed - 1) * 0.19 + (handbrake ? 0.64 : 0) + p.drift * accel * 0.27) *
     clamp((p.speed + rate * 1.6 - 1.5) / 4);
-  let backing = p.u < -0.5 && !go && rate < 1.6;
-  let gear = backing ? -1 : 1 + floor(max(0, (p.speed * 3.6 - 56) / 41) + 0.74);
-  gear = min(8, gear);
-  p.gear = gear;
-  let rev =
-    1100 + (p.speed * 491) / (1 + max(0, gear - 1) * 0.84) + abs(p.gas) * 1300 + p.drift * accel * 3350;
-  p.rpm = damp(p.rpm, min(8230 + sin(p.rear * 0.74) * 170, rev), 10, dt);
   // Count an actual revolution with deep slip, separately from orbiting an island.
   let turning = (!backing || !stop) && rate > 1.05 && (p.speed > 3.1 || rate > 2.65) && flash === 0;
   let drifting =

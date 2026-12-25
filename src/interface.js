@@ -11,7 +11,7 @@ function hud() {
   let p = car;
   txt("speed", round(p.speed * 3.6));
   txt("gear", p.gear === -1 ? "R" : p.gear);
-  $("rev").firstElementChild.style.width = 100 - p.rpm / 84 + "%";
+  $("rev").firstElementChild.style.width = 100 * (1 - clamp(p.rpm / fleet[modelId].redline)) + "%";
   txt("score", fmt(total + combo));
   txt("best", fmt(max(record, total + combo)));
   $("combo").hidden = combo < 1;

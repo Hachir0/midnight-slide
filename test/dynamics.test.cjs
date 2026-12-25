@@ -115,3 +115,46 @@ test("rear differential lock increases power oversteer without changing the body
   });
   assert.ok(open + 0.05 < lsd && lsd + 0.05 < locked);
 });
+
+test("automatic gearboxes reach every ratio, drop revs on shifts and return to reverse", () => {
+  const sim = track();
+  for (const [i, model] of sim.fleet.entries()) {
+    const p = sim.start(i);
+    const gears = new Set([1]);
+    let firstChange;
+    for (let t = 0; t < 1800; t++) {
+      const prev = p.gear;
+      sim.run(1, { KeyW: true });
+      assert.ok(p.rpm > 0 && p.rpm <= model.redline, model.name);
+      if (p.gear !== prev) {
+        assert.equal(p.gear, prev + 1, model.name);
+        assert.equal(p.shift, model.shiftTime);
+        if (prev === 1) firstChange = { time: t, rpm: p.rpm };
+        gears.add(p.gear);
+      }
+      if (firstChange && t === firstChange.time + 12) assert.ok(p.rpm < firstChange.rpm, model.name);
+    }
+    assert.equal(gears.size, model.gears.length, model.name);
+    sim.run(600, { KeyS: true });
+    assert.ok(p.gear === -1 && p.u < 0, model.name);
+    sim.run(120, { KeyW: true });
+    assert.ok(p.gear === 1 && p.u > 0, model.name);
+  }
+});
+
+test("boost builds under load, delays full thrust and bleeds off when lifting", () => {
+  const sim = track();
+  const p = sim.start(5);
+  sim.run(120, { KeyW: true });
+  const speed = p.speed;
+  assert.ok(p.boost > 0 && p.boost < 0.8);
+  sim.run(240, { KeyW: true });
+  assert.ok(p.boost > 0.9);
+  sim.run(100, {});
+  assert.ok(p.boost < 0.05);
+  sim.fleet[5].spoolTime *= 0.2;
+  sim.start(5);
+  assert.ok(sim.run(120, { KeyW: true }).speed > speed);
+  sim.start(0);
+  assert.equal(sim.run(240, { KeyW: true }).boost, 0);
+});
