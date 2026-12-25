@@ -65,10 +65,11 @@ layout(location=1) in vec3 norm;
 layout(location=2) in vec3 color;
 layout(location=3) in vec3 attr;
 uniform mat4 vp,model;
-out vec3 P,N,C;
+out vec3 P,N,C,panelPos;
 out vec2 uv;
 flat out int kind;
 void main(){
+  panelPos=pos;
   P=(model*vec4(pos,1.)).xyz;
   N=mat3(model)*norm;
   C=color;
@@ -78,7 +79,7 @@ void main(){
 }
 `,
   `
-in vec3 P,N,C;
+in vec3 P,N,C,panelPos;
 in vec2 uv;
 flat in int kind;
 out vec4 outColor;
@@ -86,8 +87,45 @@ uniform vec3 eye,paint;
 uniform sampler2D atlas,shops;
 uniform float facade,climate;
 uniform samplerCube env;
+uniform sampler2D paintNoise;
+uniform float weathering;
+uniform vec3 scuffs[4];
 float sat(float a){
   return clamp(a,0.,1.);
+}
+// Use body coordinates for stable paint wear during steering, roll and pitch.
+// weathering is zero for scenery, the other driver and clean cars.
+vec3 wornPaint(vec3 paintColor){
+  vec3 p=panelPos;
+  bool side=abs(p.z)<2.26 && abs(p.x)>.8;
+  int face=side?(p.x<0.?0:1):(p.z<0.?2:3);
+  float u=side?p.z:p.x, z=u*(side?.66:1.6);
+  vec2 st=vec2(u+float(face)*3.71,p.y);
+  vec4 grain=texture(paintNoise,st*vec2(.11,.19));
+  vec4 spray=texture(paintNoise,st*vec2(.104,.137)+.57);
+  float dirt=weathering-1.;
+  float arch=side?1.-smoothstep(.29,.95,abs(abs(p.z)-1.4)):0.;
+  float height=.13+.54*dirt+.16*arch+(.5-grain.x)*.4;
+  float mud=1.-smoothstep(height-.22,height+.23,p.y);
+  float flecks=smoothstep(.66,.82,spray.g)*smoothstep(.37,.71,grain.r);
+  float coat=sat((.12+mud*.74+flecks*1.2)*dirt*(.45+spray.r*.78+grain.b*.32));
+  coat*=1.-smoothstep(.85,1.24,p.y);
+  vec3 soil=climate<.5?vec3(.19,.154,.15):climate<1.5?vec3(.79,.855,.9):
+            climate<2.5?vec3(.45,.36,.21):vec3(.72,.35,.16);
+  vec3 c=mix(paintColor,soil*(.61+.44*grain.r+.22*spray.b),coat);
+  // Blend adjacent impact zones into chipped, tapered streaks of bare metal.
+  vec3 hits=scuffs[face];
+  vec3 d=vec3(z+1.,z,z-1.);
+  vec3 masks=hits*(1.-smoothstep(vec3(.12),vec3(.94),abs(d)));
+  float damage=max(masks.x,max(masks.y,masks.z));
+  float line=p.y-(side?.55:.49)+.024*sin(2.8*st.x)+.021*(spray.r-.5);
+  vec4 scratches=texture(paintNoise,vec2(st.x*.014,line*.235));
+  float cut=1.-smoothstep(.025,.15+.10*damage,abs(line));
+  float abrasion=damage*cut*(.63+grain.g*.44+spray.r*.48);
+  float stripe=smoothstep(.42,.74,scratches.b);
+  c=mix(c,vec3(.055,.052,.066),sat(abrasion*(.32+stripe)));
+  float metal=smoothstep(.35,.78,scratches.g+.23*grain.r);
+  return mix(c,vec3(.77,.82,.89),sat(abrasion*metal*stripe));
 }
 void main(){
   vec3 n=normalize(N),v=normalize(eye-P),c=C;
@@ -145,6 +183,7 @@ void main(){
       c+=spec*(j==1?vec3(1.,.35,.67):vec3(.62,.86,1.))*(kind==7?.08:.44);
     }
     c*=.59+.41*smoothstep(.03,.55,P.y);
+    if(weathering>.5 && (kind==4||kind==7||kind==8))c=wornPaint(c);
   }
   else{
     c=C*(vec3(.42,.49,.79)+vec3(.32,.23,.26)*max(0.,n.y)+vec3(.10,.015,.05)*n.z);
@@ -186,9 +225,36 @@ void main(){
   ray +
     `
 uniform sampler2D mirrorMap,noiseMap,road,street,canyonMap;
-uniform vec3 eye,buddy,car,axis;
-uniform float brake,onTrack;
+uniform vec3 eye,car,axis,beam,buddy,buddyAxis,buddyBeam;
+uniform float onTrack;
 in vec2 lane;
+
+// Ground coordinates in metres to the right and forward from a vehicle.
+vec2 carSpace(vec2 delta,vec2 forwardAxis){
+  return vec2(dot(delta,vec2(-forwardAxis.y,forwardAxis.x)),dot(delta,forwardAxis));
+}
+vec3 roadLights(vec2 a,vec3 lamp,float brake,float reverse,float grain){
+  float distanceAhead=a.y-2.46;
+  if(distanceAhead>0. && distanceAhead<lamp.y){
+    // Two bright cores meet in a soft, broader pool further down the road.
+    float offset=abs(a.x-distanceAhead*lamp.x);
+    float edge=abs(offset-.684)/(.43+distanceAhead*.145);
+    float core=1.-smoothstep(.06,.95,edge);
+    float halo=1.-smoothstep(.2,1.95,edge);
+    float fade=smoothstep(0.,1.85,distanceAhead)*(1.-smoothstep(3.,lamp.y,distanceAhead));
+    vec3 color=vec3(.31,.36,.42)*core+vec3(.13,.24,.37)*halo;
+    return color*fade*lamp.z*(.27+.58*grain);
+  }
+  if(a.y< -1.5 && a.y> -9.){
+    float tail=length(vec2((abs(a.x)-.69)*2.45,(a.y+2.55)*1.13));
+    float spill=climate>1.5?.17:climate>.5?.5:1.;
+    vec3 tint=vec3(1.,.012,.025)*exp(-tail*1.7)*(.4+brake*.78);
+    float back=length(vec2((abs(a.x)-.49)*1.9,(a.y+3.25)*.76));
+    tint+=vec3(.53,.69,.95)*reverse*exp(-back*1.1);
+    return tint*spill*(.36+grain);
+  }
+  return vec3(0.);
+}
 
 // Fraction of a pixel covered by a stripe, including lines thinner than a pixel.
 float band(float offset,float halfWidth,float pixel){
@@ -311,21 +377,16 @@ void main(){
     vec3 light=snow?vec3(.78,.89,.98):sea?vec3(.76,.87,.96):vec3(1.,.68,.46);
     c=mix(c,light,1.-exp(-max(0.,t-40.)*.0022));
   }
-  vec2 delta=x-car.xz;
-  vec2 a=vec2(dot(delta,axis.zx*vec2(-1.,1.)),dot(delta,axis.xz));
+  vec2 a=carSpace(x-car.xz,axis.xz);
   float ao=length(a/vec2(1.42,2.77));
   c*=.22+.78*smoothstep(.58,1.23,ao);
   if(climate<.5)c+=vec3(.05,.47,.56)*exp(-pow(abs(abs(a.x)-.92),2.)*14.)*(1.-smoothstep(1.,1.99,abs(a.y)))*.32;
-  float spill=climate>1.5?.14:1.;
-  float tail=length(vec2((abs(a.x)-.69)*2.45,(a.y+2.55)*1.13));
-  c+=vec3(1.,.012,.025)*exp(-tail*1.7)*spill*(.4+brake*.55)*(.36+g);
-  float beams=1.-smoothstep(.48,1.1,abs(abs(a.x)-.69)/(1.+max(0.,a.y)*.17));
-  if(climate<.5)c+=vec3(.39,.59,.78)*beams*(1.-smoothstep(3.,20.,a.y))*smoothstep(1.8,3.8,a.y)*(.24+.54*g);
-  vec2 off=x-buddy.xz;
-  vec2 q2=vec2(dot(off,vec2(cos(buddy.y),sin(buddy.y))),dot(off,vec2(sin(buddy.y),-cos(buddy.y))));
-  c*=.25+.75*smoothstep(.55,1.22,length(q2/vec2(1.43,2.77)));
-  if(climate<.5)c+=vec3(.34,.55,.72)*(1.-smoothstep(.5,1.25,abs(abs(q2.x)-.69)/(1.+max(0.,q2.y)*.17)))*(1.-smoothstep(3.,16.,q2.y))*smoothstep(1.8,3.8,q2.y)*(.24+.54*g);
-  c+=vec3(.6,.006,.02)*spill*exp(-length(vec2((abs(q2.x)-.69)*2.1,(q2.y+2.55)))*1.8);
+  c+=roadLights(a,beam,car.y,axis.y,g);
+  if(buddyBeam.y>0.){
+    vec2 q2=carSpace(x-buddy.xz,buddyAxis.xz);
+    c*=.25+.75*smoothstep(.55,1.22,length(q2/vec2(1.43,2.77)));
+    c+=roadLights(q2,buddyBeam,buddy.y,buddyAxis.y,g);
+  }
   c+=vec3(.027,.027,.048)*smoothstep(12.,97.,t);
   outColor=vec4(c,1.);
 }

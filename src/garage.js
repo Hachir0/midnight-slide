@@ -76,6 +76,13 @@ const diffHints = [
   "Частичная блокировка под тягой",
   "Легче удерживать занос на газу",
 ];
+function showStance(id, unit) {
+  const value = stance[modelId][id];
+  $(id).value = value;
+  const label = (value > 0 ? "+" : "") + value + unit;
+  $(id).setAttribute("aria-valuetext", label);
+  txt(id + "Value", label);
+}
 function refreshMenu() {
   let v = fleet[modelId],
     sp = performanceSpec(),
@@ -104,6 +111,7 @@ function refreshMenu() {
   txt("hint0", engine + " · " + v.gears.length + " передач · " + v.redline + " об/мин");
   txt("hint1", tyreHints[tune[1]]);
   txt("hint5", diffHints[tune[5]]);
+  for (const { id, unit } of stanceControls) showStance(id, unit);
   $("menu").classList.toggle("day", worldId !== 0);
 }
 function tunePart(j, d) {
@@ -197,6 +205,20 @@ function initGarage() {
     settings();
     audio();
   };
+  for (const { id, label, min, max, step, unit } of stanceControls) {
+    const row = document.createElement("div");
+    row.className = "stanceRow";
+    row.innerHTML = `<label for="${id}">${label}</label><input type="range">
+      <output id="${id}Value" for="${id}"></output>`;
+    const slider = row.querySelector("input");
+    Object.assign(slider, { id, min, max, step });
+    slider.oninput = () => {
+      stance[modelId][id] = slider.valueAsNumber;
+      storeSetting("stance" + slotKey(modelId), stance[modelId]);
+      showStance(id, unit);
+    };
+    $("tuneRows").append(row);
+  }
   parts.forEach(([j, label]) => {
     const row = document.createElement("div");
     row.className = "partRow";

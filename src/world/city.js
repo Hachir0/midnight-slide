@@ -418,6 +418,7 @@ function hitScenery(x, z, offset) {
       dz = z - b;
     if (abs(dx) > r + probePadding || abs(dz) > r + probePadding) continue;
     let d = hypot(dx, dz) || 0.01;
-    if (d < r + 1.037) hit(dx / d, dz / d, r + 1.037 - d, offset);
+    // Outside the city the circular colliders include trees and shrubs.
+    if (d < r + 1.037) hit(dx / d, dz / d, r + 1.037 - d, offset, !worldId);
   }
 }

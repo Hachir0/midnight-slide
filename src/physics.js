@@ -88,7 +88,14 @@ function reset() {
     gear: 1,
     shift: 0,
     boost: 0,
+    exhaust: 0,
+    exhaustDelay: 0,
+    sparkCount: 0,
+    scrape: { delay: 0, energy: 0 },
     scrub: 0,
+    dirt: 0,
+    scuffs: new Float32Array(12),
+    damaged: false,
     deep: false,
     rotation: 0,
     spins: 0,
@@ -135,12 +142,41 @@ function bank(wall = false) {
   side = 0;
   clearArcs();
 }
-function hit(nx, nz, depth, offset) {
+// Three zones on each side, then three across each bumper. Convert the
+// contact normal to the car's frame so the scratches stay on the struck panel.
+function scuffBody(p, nx, nz, offset, impactSpeed) {
+  const slide = abs(p.vx * nz - p.vz * nx),
+    amount = clamp((impactSpeed - 0.7) / 13) + clamp((slide - 5) / 42) * 0.14;
+  if (!amount) return;
+  const right = -nx * cos(p.yaw) - nz * sin(p.yaw),
+    back = nx * sin(p.yaw) - nz * cos(p.yaw),
+    sideHit = abs(right) > abs(back),
+    panel = sideHit ? (right < 0 ? 0 : 3) : (back < 0 ? 6 : 9),
+    zone = sideHit ? -offset / 1.34 : right * 1.6,
+    i = panel + 1 + round(clamp(zone, -1, 1));
+  p.scuffs[i] = min(1, p.scuffs[i] + amount);
+  p.damaged = true;
+}
+function hit(nx, nz, depth, offset, hard = true) {
   let p = car;
   p.x += nx * depth;
   p.z += nz * depth;
   let vel = p.vx * nx + p.vz * nz;
+  // Record the contact before the impulse, including shallow scrapes at speed.
+  if (hard && vel <= 0 && !p.scrape.delay) {
+    const s = p.scrape, tangent = p.vx * nz - p.vz * nx;
+    if (abs(tangent) > 4 || vel < -5) {
+      s.x = clamp(p.x + sin(p.yaw) * offset - nx, -limit - 0.36, limit + 0.36);
+      s.z = clamp(p.z - cos(p.yaw) * offset - nz, -limit - 0.36, limit + 0.36);
+      s.nx = nx;
+      s.nz = nz;
+      s.tangent = tangent;
+      s.energy = clamp((abs(tangent) * 0.55 - vel) / 18);
+      s.delay = 0.042;
+    }
+  }
   if (vel < -0.005) {
+    scuffBody(p, nx, nz, offset, -vel);
     let force = -vel * 1.25;
     p.vx += nx * force;
     p.vz += nz * force;
@@ -260,9 +296,15 @@ function step(dt) {
   p.gas = damp(p.gas, gas, gas ? 11 : 15, dt);
   p.brake = braking || handbrake ? 1 : 0;
   const backing = u < -0.5 && !go && abs(p.r) < 1.6;
+  const previousGear = p.gear;
   let accel = powertrain(p, vehicle, spec, speed, backing, dt),
     lock = abs(steer),
     rolling = clamp((speed - 1) / 5);
+  p.exhaustDelay = max(0, p.exhaustDelay - dt);
+  if (p.gear > previousGear && previousGear > 0 && go && p.gas > 0.48 && !p.brake && !p.exhaustDelay) {
+    p.exhaust = 0.15;
+    p.exhaustDelay = 0.38;
+  }
   let counter = clamp(steer * Math.sign(l)) * clamp(abs(l) * 0.45);
   let demand = clamp((lock - 0.29) * 2) * clamp((speed - 4) / 6);
   let spin = clamp((abs(l - rearArm * p.r) - 1.4) / 4);
@@ -347,6 +389,7 @@ function step(dt) {
 
   p.x += p.vx * dt;
   p.z += p.vz * dt;
+  p.scrape.delay = max(0, p.scrape.delay - dt);
   for (let offset of [-1.34, 0, 1.34]) {
     let x = p.x + fx * offset,
       z = p.z + fz * offset;
@@ -386,6 +429,10 @@ function step(dt) {
   p.scrub =
     clamp((wheelSpeed - 1) * 0.19 + (handbrake ? 0.64 : 0) + p.drift * accel * 0.27) *
     clamp((p.speed + rate * 1.6 - 1.5) / 4);
+  // Distance-based spray. The existing drag term records how far the
+  // tires have left the road, so no extra surface probes are needed.
+  const dust = worldId === 1 ? 0.00085 : worldId === 3 ? 0.00072 : 0.00032;
+  p.dirt = min(1, p.dirt + dt * p.speed * (dust + contact.drag * 0.015 + p.scrub * 0.0007));
   // Count an actual revolution with deep slip, separately from orbiting an island.
   let turning = (!backing || !stop) && rate > 1.05 && (p.speed > 3.1 || rate > 2.65) && flash === 0;
   let drifting =

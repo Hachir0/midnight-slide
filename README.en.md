@@ -21,6 +21,10 @@ Try a short **W + D** turn at 80 km/h on sport tires. Release **D** and stay on 
 - The rear differential ranges from open (**«Свободный»**) through partial lock (**LSD**) to **100%** lock for sustained power slides.
 - Automatic shifts briefly reduce thrust. On turbocharged cars, boost builds back up after you lift and get back on the gas.
 
+Use **«Подвеска»** for ride height (−40 to +40 mm) and **«Развал»** for camber (−10° to 0°). Both settings are cosmetic and saved per car. Set both to zero to restore the original stance.
+
+Headlights follow steering and reach farther at speed. Both players can see brake and reverse lights. Accelerate through an upshift for a brief exhaust flame. Scraping a barrier at speed throws sparks and marks the panel. Driving off road picks up more grime. Press **R** to reset the car and clear the marks. Stance, body wear, sparks and exhaust flashes are local to each player.
+
 Choose the neon city, snowy mountain pass, sunny coast or red canyon. **Tab** opens a live map while you drive. Press **Tab** again or **Esc** to close it. The minimap shows both drivers and highlights the next race gate.
 
 Outside Tokyo, roads are 15.5 m wide. Explore 52 connecting streets and shortcuts across the three maps. In free drive, press **Tab** and pick stop **06** to visit each town.

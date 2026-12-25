@@ -943,6 +943,7 @@ summary {
 }
 #carStats,
 #chassis,
+.stanceRow,
 .partRow {
   display: flex;
   align-items: center;
@@ -955,6 +956,7 @@ summary {
   color: #bdcbe2;
   font-weight: 600;
   font-size: 13px;
+  padding: 5px 0;
 }
 #carStats b {
   color: var(--acid);
@@ -986,6 +988,24 @@ summary {
   color: #bdcbe2;
   font-size: 12px;
   line-height: 1.25;
+}
+.stanceRow {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr) 56px;
+}
+.stanceRow input {
+  margin: 0;
+  width: 100%;
+  height: 28px;
+  cursor: pointer;
+  accent-color: var(--acid);
+  touch-action: pan-y;
+}
+.stanceRow output {
+  color: var(--acid);
+  font-size: 13px;
+  font-weight: bold;
+  text-align: right;
 }
 .partRow span {
   flex: 1;
@@ -1021,8 +1041,9 @@ summary {
   .tuneSheet h2 {
     font-size: clamp(24px, 2.4vw, 29px);
   }
+  .stanceRow,
   .partRow {
-    padding: 6px 0;
+    padding: 5px 0;
   }
 }
 .orbitHelp {

@@ -231,6 +231,13 @@ const differentials = [
   { lock: 0.6, breakaway: 1 },
   { lock: 1, breakaway: 1.12 },
 ];
+// Local visual settings in millimetres and degrees. The body style sent over
+// the network only identifies meshes, so it stays independent of these.
+const stance = fleet.map(() => ({ rideHeight: 0, camber: 0 }));
+const stanceControls = [
+  { id: "rideHeight", label: "Подвеска", min: -40, max: 40, step: 20, unit: " мм" },
+  { id: "camber", label: "Развал", min: -10, max: 0, step: 2, unit: "°" },
+];
 const slotKey = (i) => fleet[i].key || i;
 const hornLabels = ["Би-бип", "Утёнок", "Тепловоз", "Аркада", "Клоун", "Фанфары"];
 const horns = fleet.map((_, i) => [0, 5, 3, 1, 2, 5, 4, 0, 3][i]);

@@ -37,6 +37,11 @@ modelId = clamp(
 );
 for (let i = 0; i < fleet.length; i++) {
   horns[i] = clamp(read("horn" + slotKey(i), horns[i]) | 0, 0, hornLabels.length - 1);
+  const chassis = read("stance" + slotKey(i), null);
+  for (const { id, min, max, step } of stanceControls) {
+    const value = chassis?.[id];
+    if (Number.isFinite(value)) stance[i][id] = clamp(round(value / step) * step, min, max);
+  }
   const saved = read("tune" + slotKey(i), []);
   if (Array.isArray(saved))
     for (let j = 0; j < setup[i].length; j++)
