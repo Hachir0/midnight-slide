@@ -51,12 +51,23 @@ function settings() {
   document
     .querySelectorAll(".audio use")
     .forEach((e) => e.setAttribute("href", sound ? "#speaker" : "#muted"));
+  txt("colorTitle", paintNames[paintIndex]);
   document.querySelectorAll("#samples button").forEach((el, i) => {
     el.classList.toggle("selected", paintIndex === i);
     el.setAttribute("aria-pressed", paintIndex === i);
   });
 }
+function toggleGuide(open) {
+  $("guide").hidden = !open;
+  $("guideButton").setAttribute("aria-expanded", String(open));
+}
+$("guideButton").onclick = () => toggleGuide($("guide").hidden);
+$("closeGuide").onclick = () => toggleGuide(false);
+addEventListener("pointerdown", (e) => {
+  if (!$("guide").hidden && !e.target.closest("#guide, #guideButton")) toggleGuide(false);
+});
 function focusGame() {
+  toggleGuide(false);
   document.activeElement?.blur();
   drag = null;
   keys = {};
@@ -187,6 +198,7 @@ paints.forEach((v, i) => {
   let b = document.createElement("button");
   b.style.setProperty("--sw", "#" + v.toString(16).padStart(6, "0"));
   b.title = paintNames[i];
+  b.toggleAttribute("data-dark", v === 0x272a3b);
   b.setAttribute("aria-label", b.title);
   b.onclick = () => {
     paintIndex = i;
@@ -210,6 +222,11 @@ for (let b of document.querySelectorAll("[data-code]")) {
 }
 addEventListener("keydown", (e) => {
   let k = e.code;
+  if (k === "Escape" && !$("guide").hidden) {
+    toggleGuide(false);
+    $("guideButton").focus();
+    return;
+  }
   if (mapOpen && k === "Escape") {
     e.preventDefault();
     hideMap();

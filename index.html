@@ -8,11 +8,13 @@
     />
     <title>Midnight Slide • World Tour 3.2.1</title>
     <link rel="stylesheet" href="src/style.css" />
+    <link rel="stylesheet" href="src/menu.css" />
   </head>
   <body>
     <canvas id="view" title=""></canvas>
     <svg style="position: absolute; width: 0; height: 0">
       <defs>
+        <symbol id="menuChevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" /></symbol>
         <symbol id="settings" viewBox="0 0 24 24">
           <path d="M3 6h6m4 0h8M3 18h10m4 0h4M3 12h2m4 0h12" />
           <circle cx="11" cy="6" r="2" />
@@ -31,95 +33,165 @@
       </defs>
     </svg>
     <div id="ui">
-      <section id="menu">
-        <div class="topbar">
-          <div class="brand">
-            <i class="stripes"></i>
-            BAY 09
-            <button id="chooseMap" title="Выбрать локацию">
-              <svg viewBox="0 0 24 24">
-                <path d="M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13Z" />
-                <circle cx="12" cy="9" r="3" /></svg
-              ><b id="mapTitle">Токийский залив</b><i>⌄</i>
-            </button>
+      <section id="menu" aria-label="Главное меню">
+        <header class="menuHead">
+          <div class="wordmark" aria-label="Bay 09 World Tour">
+            <i class="stripes"></i><b>BAY 09</b>
+            <span>World Tour</span>
           </div>
-          <div class="icons">
-            <button class="icon audio" title="Звук · M">
+          <div class="menuTools">
+            <button id="chooseMap" title="Выбрать локацию">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 22S4.5 14 4.5 9a7.5 7.5 0 0 1 15 0c0 5-7.5 13-7.5 13Z" />
+                <circle cx="12" cy="9" r="2.6" />
+              </svg>
+              <span><b id="mapTitle">Токийский залив</b><small id="climate">Ночной город</small></span>
+              <svg class="downIcon" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg>
+            </button>
+            <button
+              id="guideButton"
+              title="Управление"
+              aria-label="Управление"
+              aria-expanded="false"
+              aria-controls="guide"
+            >
+              <svg viewBox="0 0 24 24">
+                <rect x="1.5" y="5" width="21" height="14" rx="2.5" />
+                <path
+                  d="M5 9h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1M5 12h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1M8 15.3h8"
+                />
+              </svg>
+            </button>
+            <button class="audio" title="Звук · M" aria-label="Звук">
               <svg><use href="#speaker" /></svg>
             </button>
-            <button class="icon full" title="На весь экран · F">
+            <button class="full" title="На весь экран · F" aria-label="На весь экран">
               <svg><use href="#expand" /></svg>
             </button>
-            <button class="icon options" title="Настройки">
-              <svg><use href="#settings" /></svg>
+            <button class="options" title="Настройки" aria-label="Настройки">
+              <svg viewBox="0 0 24 24">
+                <path
+                  d="m9.6 4 .5-2h3.8l.5 2 2 .9 1.9-1 2.7 2.7-1 2 .8 2 2.1.5v3.8l-2.1.5-.8 2 1 2-2.7 2.7-1.9-1-2 .9-.5 2h-3.8l-.5-2-2-.9-1.9 1L3 19.4l1-2-.8-2-2.1-.5v-3.8l2.1-.5.8-2-1-2 2.7-2.7 1.9 1z"
+                  transform="translate(1.2 .3) scale(.9)"
+                />
+                <circle cx="12" cy="12" r="3.5" />
+              </svg>
             </button>
           </div>
-        </div>
+          <aside id="guide" hidden aria-label="Управление">
+            <div class="guideHead">
+              <strong>Управление</strong
+              ><button id="closeGuide" aria-label="Закрыть подсказку">×</button>
+            </div>
+            <div><span>Езда</span><kbd>W A S D</kbd></div>
+            <div><span>Ручник</span><kbd>Space</kbd></div>
+            <div><span>Карта на ходу</span><kbd>Tab</kbd></div>
+            <div><span>Гонка</span><kbd>G</kbd></div>
+            <div><span>Клаксон</span><kbd>H</kbd></div>
+            <div><span>На старт или к воротам</span><kbd>R</kbd></div>
+            <div><span>Сменить камеру</span><kbd>C</kbd></div>
+            <div><span>Осмотр</span><kbd>ЛКМ + мышь</kbd></div>
+            <div><span>Масштаб</span><kbd>Колесо</kbd></div>
+            <div><span>Сбросить вид</span><kbd>V</kbd></div>
+            <div><span>Выбор машины в меню</span><kbd>← →</kbd></div>
+            <div><span>Пауза</span><kbd>Esc</kbd></div>
+          </aside>
+        </header>
         <div id="title">
-          <div class="small" id="climate">Ночной город · Свободный дрифт</div>
-          <h1>
-            MIDNIGHT
-            <span>SLIDE</span>
+          <h1 aria-label="Midnight Slide">
+            <svg class="gameLogo" viewBox="0 0 462 161" aria-hidden="true">
+              <!-- Two lines of custom lettering, independent of installed fonts. -->
+              <g transform="translate(42 2) skewX(-14)" fill-rule="evenodd">
+                <g fill="#f7f9ff">
+                  <path d="M0 64V0h24l10 32L45 0h23v64H51V24L39 61H28L16 24v40Z" />
+                  <path d="M74 0h18v64H74z" />
+                  <path d="M98 0h43l11 11v41l-12 12H98zm18 15v34h14l4-4V19l-4-4z" />
+                  <path d="M158 0h19l19 33V0h17v64h-19l-19-33v33h-17Z" />
+                  <path d="M219 0h18v64h-18Z" />
+                  <path
+                    d="M243 12l12-12h34l10 10v11h-18v-3l-3-3h-13l-4 4v27l3 3h17v-9h-12V27h30v37h-46l-10-10Z"
+                  />
+                  <path d="M305 0h18v24h18V0h18v64h-18V40h-18v24h-18Z" />
+                  <path d="M364 0h55l-4 16h-16v48h-18V16h-17Z" />
+                </g>
+                <g transform="translate(0 72)" fill="currentColor">
+                  <path
+                    d="M0 56h24v7l3 3h23l3-3v-8l-4-3-38-8L1 34V14L15 0h50l12 12v16H53v-6l-3-3H28l-3 3v6l4 3 38 8 10 10v22L63 85H11L0 74Z"
+                  />
+                  <path d="M85 0h25v64h36v21H85Z" />
+                  <path d="M153 0h25v85h-25Z" />
+                  <path d="M186 0h60l14 14v55l-16 16h-58zm25 20v45h19l5-5V25l-5-5z" />
+                  <path d="M268 0h69v20h-45v13h39v18h-39v14h45v20h-69Z" />
+                  <path d="M366 0h21l-25 85h-21Z" />
+                  <path d="M396 0h16l-25 85h-16Z" opacity=".62" />
+                  <path d="M421 0h11l-25 85h-11Z" opacity=".28" />
+                </g>
+              </g>
+            </svg>
           </h1>
-          <div id="actions">
-            <button id="start" class="btn" title="Начать заезд · Enter">
-              Выехать
-              <svg><use href="#right" /></svg>
-            </button>
-            <button id="raceMenu" class="btn">
-              Гонка
+          <nav id="actions" aria-label="Режимы игры">
+            <button id="start" title="Начать заезд · Enter">
               <svg viewBox="0 0 24 24">
-                <path d="M4 22V3m0 1c6-4 9 4 16 0v11c-7 4-10-4-16 0" />
-                <path fill="currentColor" stroke="none" d="M5 4h5v5H5zm5 5h5v5h-5zm5-3h5v5h-5z" />
+                <circle cx="12" cy="12" r="9.4" />
+                <path
+                  d="M3 10.5q9-4 18 0M3.3 12.5c5.4 0 7.4 2.1 7.4 8.5m10-8.5c-5.4 0-7.4 2.1-7.4 8.5"
+                />
+                <circle cx="12" cy="12" r="1.4" />
               </svg>
+              <span>Выехать</span>
+              <svg class="actMark"><use href="#right" /></svg>
             </button>
-            <button id="duo" class="btn">
-              <span id="duoName">С другом</span>
+            <button id="raceMenu" title="Гонка · G">
               <svg viewBox="0 0 24 24">
-                <circle cx="9" cy="8" r="3" />
-                <path d="M2 20c0-7 14-7 14 0M16 5a3 3 0 0 1 0 6m2 4q4 1 4 5" />
+                <path d="M4 21V4c6-4 10 3.5 16 0v11c-6 3.5-10-4-16 0" />
+                <path
+                  fill="currentColor"
+                  stroke="none"
+                  d="M4 4q2-1.4 5.3-.9v5.6Q6 8.2 4 9.5zm5.3 4.7 5.4 1.6v5.5l-5.4-1.6zm5.4-4q3.3 1 5.3-.7v5.5q-2 1.6-5.3.8Z"
+                />
               </svg>
+              <span>Гонка</span><svg class="actMark"><use href="#menuChevron" /></svg>
             </button>
-            <button id="garageOpen" class="btn">
-              Тюнинг <svg><use href="#settings" /></svg>
+            <button id="duo">
+              <svg viewBox="0 0 24 24">
+                <circle cx="9" cy="8" r="3.4" />
+                <path d="M2 20c0-7.5 14-7.5 14 0M16 5a3.3 3.3 0 0 1 0 6.4m2 3.4q4 1 4 5.2" />
+              </svg>
+              <span id="duoName">С другом</span><svg class="actMark"><use href="#menuChevron" /></svg>
+            </button>
+            <button id="garageOpen">
+              <svg viewBox="0 0 24 24">
+                <path
+                  d="M20.9 6.3a6 6 0 0 1-7.8 7.4l-7 7a2.1 2.1 0 0 1-2.9-3l7-7A6 6 0 0 1 17.7 3L14 6.7l.8 2.6 2.5.7Z"
+                />
+              </svg>
+              <span>Тюнинг</span><svg class="actMark"><use href="#menuChevron" /></svg>
+            </button>
+          </nav>
+        </div>
+        <footer id="picker">
+          <div class="vehicleLine">
+            <button id="prevCar" aria-label="Предыдущая машина">
+              <svg><use href="#menuChevron" /></svg>
+            </button>
+            <div class="modelInfo">
+              <div class="dockLabel">Автомобиль <span id="carNumber"></span></div>
+              <button id="carName" title="Открыть тюнинг"></button>
+            </div>
+            <button id="nextCar" aria-label="Следующая машина">
+              <svg><use href="#menuChevron" /></svg>
             </button>
           </div>
-        </div>
-        <div class="bottom">
-          <div class="controls">
-            <div class="key">
-              <kbd>W</kbd>
-              <kbd>A</kbd>
-              <kbd>S</kbd>
-              <kbd>D</kbd>
-              Езда
-            </div>
-            <div class="key">
-              <kbd>Space</kbd>
-              Ручник
-            </div>
-            <div class="key">
-              <kbd>C</kbd>
-              Камера
-            </div>
-            <div class="key">
-              <kbd>Tab</kbd>
-              Карта
-            </div>
+          <div class="modelStats">
+            <div><span class="dockLabel">Привод</span><strong id="menuDrive"></strong></div>
+            <div><span class="dockLabel">Масса</span><strong id="menuMass"></strong> кг</div>
+            <div><span class="dockLabel">Макс. скорость</span><strong id="menuSpeed"></strong> км/ч</div>
           </div>
-          <div id="picker">
-            <div class="vehicleLine">
-              <small id="carNumber" class="caption"></small>
-              <button id="prevCar" aria-label="Предыдущая машина">‹</button
-              ><button id="carName" title="Открыть тюнинг"></button
-              ><button id="nextCar" aria-label="Следующая машина">›</button>
-            </div>
-            <div class="paint">
-              <span class="caption">Кузов</span>
-              <div class="samples" id="samples"></div>
-            </div>
+          <div class="paint">
+            <div class="dockLabel">Цвет кузова <span id="colorTitle"></span></div>
+            <div class="samples" id="samples"></div>
           </div>
-        </div>
+        </footer>
       </section>
       <section id="garage" hidden>
         <div class="tuneSheet">

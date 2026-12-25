@@ -87,7 +87,9 @@ function refreshMenu() {
   let v = fleet[modelId],
     sp = performanceSpec(),
     loc = locationsData[worldId];
-  txt("carName", modelId === 2 ? "Skyline GT-R R34" : v.name);
+  const displayName = modelId === 2 ? "Skyline GT-R R34" : v.name;
+  txt("carName", displayName);
+  $("carName").classList.toggle("longModel", displayName.length > 16);
   txt("carNumber", String(modelId + 1).padStart(2, "0") + " / " + String(fleet.length).padStart(2, "0"));
   txt("hornName", hornLabels[horns[modelId]]);
   $("hornPlay").title = "Прослушать · H";
@@ -96,8 +98,12 @@ function refreshMenu() {
   txt("modelTitle", v.name);
   txt("mapTitle", loc.name);
   txt("worldCaption", "BAY 09 / " + loc.name);
-  txt("climate", loc.climate + " · Свободный дрифт");
-  txt("driveType", v.frontDrive ? "AWD" : "RWD");
+  txt("climate", loc.climate);
+  const drive = v.frontDrive ? "AWD" : "RWD";
+  txt("driveType", drive);
+  txt("menuDrive", drive);
+  txt("menuMass", v.mass.toLocaleString("ru-RU"));
+  txt("menuSpeed", sp.speed);
   txt("carType", v.type);
   txt("topSpeed", sp.speed);
   txt("carMass", v.mass + " кг");

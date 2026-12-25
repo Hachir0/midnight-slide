@@ -65,40 +65,22 @@ button:focus-visible {
 #failure {
   pointer-events: auto;
 }
-#menu {
-  background: linear-gradient(0deg, #020619e6, transparent 23%, transparent 77%, #02061970);
-}
 .topbar,
-.bottom,
-.brand,
-.controls,
 .icons,
-.paint,
 .samples,
-.small,
 .btn,
 .row,
-.key,
 .speedrow,
 .topScore {
   display: flex;
   align-items: center;
 }
-.topbar,
-.bottom {
+.topbar {
   position: absolute;
   justify-content: space-between;
   left: var(--edge);
   right: var(--edge);
-}
-.topbar {
   top: 5.7vh;
-}
-.brand {
-  gap: 12px;
-  font-size: 13px;
-  font-weight: 800;
-  letter-spacing: 1.75px;
 }
 .stripes {
   display: inline-block;
@@ -134,46 +116,11 @@ svg {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-#title {
-  position: absolute;
-  top: 48.6%;
-  left: var(--edge);
-  transform: translateY(-50%);
-  font-size: min(8.45vw, 13.7vh);
-  width: max-content;
-}
-h1,
 .display {
   font-family: Impact, "Arial Narrow", "Segoe UI Black", sans-serif;
   font-weight: 400;
   font-style: normal;
 }
-h1 {
-  font-size: 1em;
-  line-height: 0.92;
-  letter-spacing: -0.017em;
-  margin: 0;
-  transform: skewX(-11deg);
-  text-shadow: 0 6px 25px #07092244;
-  transform-origin: bottom left;
-}
-h1 span {
-  display: block;
-  color: var(--acid);
-  font-size: 1.23em;
-  letter-spacing: 0.002em;
-}
-h1 span:after {
-  display: inline-block;
-  content: "";
-  width: 0.55em;
-  height: 0.8em;
-  margin-left: 0.11em;
-  transform: skew(-17deg);
-  background: repeating-linear-gradient(90deg, var(--acid) 0 0.11em, transparent 0.11em 0.2em);
-  mask-image: linear-gradient(90deg, #000, transparent 112%);
-}
-.small,
 .caption {
   text-transform: uppercase;
   font-size: 11px;
@@ -181,16 +128,6 @@ h1 span:after {
   letter-spacing: 2px;
   font-weight: 700;
   color: #e3e8fa;
-}
-.small {
-  gap: 12px;
-  margin: 0 0 1.8vh 0.35em;
-}
-.small:before {
-  content: "";
-  width: 30px;
-  height: 2px;
-  background: var(--acid);
 }
 .btn {
   justify-content: space-between;
@@ -217,18 +154,6 @@ h1 span:after {
   height: 26px;
   stroke-width: 2.4;
 }
-.bottom {
-  bottom: 6.2vh;
-}
-.controls {
-  gap: 1.25vw;
-}
-.key {
-  gap: 7px;
-  color: #dfe3f3;
-  font-size: clamp(11px, 0.94vw, 16px);
-  font-weight: 600;
-}
 kbd {
   min-width: 25px;
   height: 25px;
@@ -240,9 +165,6 @@ kbd {
   color: white;
   font: 700 12px "Segoe UI";
   background: #13182e80;
-}
-.paint {
-  gap: 18px;
 }
 .samples button {
   border-radius: 100%;
@@ -424,20 +346,6 @@ kbd {
   box-shadow: inset 0 0 90px #ff204a60;
 }
 @media (max-aspect-ratio: 108/100) {
-  #menu {
-    background: linear-gradient(0deg, #03071bf2, transparent 39%, transparent 60%, #03071b99);
-  }
-  #title {
-    transform: none;
-    left: 50%;
-    translate: -50% 0;
-  }
-  .small {
-    display: none;
-  }
-  .controls {
-    display: none;
-  }
   .topbar {
     top: 3.4vh;
   }
@@ -489,20 +397,13 @@ kbd {
     scale: 0.72;
     transform-origin: right bottom;
   }
-  #tip,
-  .controls {
+  #tip {
     display: none;
   }
 }
 @media (max-height: 520px) {
   .topbar {
     top: 4vh;
-  }
-  .bottom {
-    bottom: 5vh;
-  }
-  .small {
-    display: none;
   }
   .btn {
     height: 44px;
@@ -512,12 +413,6 @@ kbd {
   .icon {
     width: 34px;
     height: 34px;
-  }
-  .key {
-    font-size: 10px;
-  }
-  .paint .caption {
-    display: none;
   }
   #tip {
     display: none;
@@ -768,7 +663,6 @@ summary {
 #view:active {
   cursor: grabbing;
 }
-#chooseMap,
 #mapSwap,
 #raceQuick {
   display: flex;
@@ -783,85 +677,11 @@ summary {
   font: 700 13px "Segoe UI";
   letter-spacing: 0.2px;
 }
-#chooseMap:hover,
 #raceQuick:hover,
 #mapSwap:hover {
   border-color: var(--acid);
   color: var(--acid);
 }
-#chooseMap svg {
-  color: var(--acid);
-  width: 17px;
-  height: 17px;
-}
-#chooseMap i {
-  font-style: normal;
-  color: var(--acid);
-  font-size: 16px;
-  line-height: 1;
-  translate: 0 -3px;
-}
-#menu.day {
-  background:
-    linear-gradient(0deg, #020619e6, transparent 28%, transparent 68%, #020619b0),
-    linear-gradient(90deg, #03082166, transparent 46%);
-}
-#actions {
-  margin-top: 3.3vh;
-  display: grid;
-  grid-template-columns: 1.13fr 1fr;
-  width: clamp(335px, 30vw, 495px);
-  gap: 8px;
-  transform: skewX(-9deg);
-}
-#actions .btn,
-#actions #duo,
-#actions #start {
-  font-size: clamp(13px, 1vw, 17px);
-  gap: 5px;
-  width: auto;
-  min-width: 0;
-  margin: 0;
-  clip-path: none;
-  letter-spacing: 1px;
-  height: clamp(45px, 6.65vh, 66px);
-  padding: 0 clamp(12px, 1.3vw, 23px);
-  border-radius: 3px;
-  white-space: nowrap;
-}
-#actions .btn:not(#start) {
-  background: #091124de;
-  color: white;
-  border: 1px solid #dfeeff5c;
-}
-#actions .btn:hover {
-  translate: 0 -2px;
-}
-#actions .btn:not(#start):hover {
-  background: #121e3a;
-  color: var(--acid);
-  border-color: var(--acid);
-}
-#actions .btn svg {
-  width: 21px;
-  height: 21px;
-  transform: skewX(9deg);
-}
-#actions #duo {
-  font-size: clamp(12px, 0.94vw, 16px);
-}
-#picker {
-  display: grid;
-  justify-items: end;
-  gap: 15px;
-}
-.vehicleLine {
-  display: flex;
-  align-items: center;
-  gap: 13px;
-  text-shadow: 0 2px 6px #0009;
-}
-.vehicleLine button:not(#carName),
 .partRow button {
   font: bold 27px/1 Arial;
   border: 1px solid #ffffff50;
@@ -873,30 +693,8 @@ summary {
   padding-bottom: 4px;
   background: #111b38b5;
 }
-.vehicleLine button:not(#carName):hover,
 .partRow button:hover {
   border-color: var(--acid);
-}
-#carName {
-  font:
-    400 clamp(22px, 1.9vw, 31px)/1.15 Impact,
-    "Arial Black",
-    sans-serif;
-  letter-spacing: 0.6px;
-  transform: skewX(-8deg);
-  text-transform: uppercase;
-  text-shadow: 0 3px 9px #060e1e;
-  min-width: 169px;
-}
-#picker .samples button {
-  width: 21px;
-  height: 21px;
-}
-#picker .samples {
-  gap: 14px;
-}
-#menu .bottom {
-  align-items: flex-end;
 }
 #volume {
   width: 48%;
@@ -1213,9 +1011,6 @@ summary {
   filter: drop-shadow(0 2px 5px #03081c9e);
 }
 @media (max-width: 1050px) {
-  #menu .bottom .controls .key:last-child {
-    display: none;
-  }
   #destinations {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -1241,66 +1036,8 @@ summary {
     font-size: 13px;
     column-gap: 6px;
   }
-  #actions {
-    width: clamp(270px, 37vw, 370px);
-  }
-  #actions .btn svg {
-    width: 15px;
-  }
-  #actions #duo {
-    font-size: 11px;
-  }
 }
 @media (max-aspect-ratio: 108/100) {
-  #menu .brand {
-    font-size: 0;
-    gap: 4px;
-  }
-  #chooseMap {
-    padding: 8px;
-    gap: 5px;
-    font-size: 12px;
-  }
-  #title {
-    top: 14vh;
-    font-size: min(12vw, 8vh);
-    text-align: left;
-  }
-  #actions {
-    position: absolute;
-    top: 49vh;
-    left: 50%;
-    translate: -50% 0;
-    width: min(87vw, 405px);
-    margin: 0;
-  }
-  #actions .btn,
-  #actions #start,
-  #actions #duo {
-    height: clamp(32px, 5.6vh, 59px);
-    padding: 0 11px;
-    font-size: 12px;
-  }
-  #actions #duo {
-    font-size: 11px;
-  }
-  #picker {
-    gap: 1.8vh;
-    justify-items: center;
-  }
-  #picker .paint .caption {
-    display: none;
-  }
-  #menu .bottom {
-    bottom: 4.4vh;
-  }
-  .vehicleLine button:not(#carName) {
-    width: 31px;
-    height: 31px;
-  }
-  #carName {
-    font-size: 21px;
-  }
   .tuneSheet {
     top: auto;
     bottom: 1.6vh;
@@ -1343,12 +1080,6 @@ summary {
   }
 }
 @media (max-width: 830px) {
-  #menu .controls {
-    display: none;
-  }
-  #menu .bottom {
-    justify-content: flex-end;
-  }
   #hud.racing .topScore {
     visibility: hidden;
   }
@@ -1365,53 +1096,7 @@ summary {
     font-size: 11px;
   }
 }
-@media (max-aspect-ratio: 108/100) {
-  #menu .bottom {
-    justify-content: center;
-  }
-}
 @media (max-height: 540px) and (min-aspect-ratio: 109/100) {
-  #title {
-    font-size: 11vh;
-  }
-  #title .small {
-    display: none;
-  }
-  #actions {
-    gap: 5px;
-    margin-top: 2vh;
-  }
-  #actions .btn,
-  #actions #start,
-  #actions #duo {
-    height: 34px;
-    font-size: 11px;
-  }
-  #menu .topbar {
-    top: 3.7vh;
-  }
-  #picker .samples button {
-    height: 16px;
-    width: 16px;
-  }
-  #picker {
-    gap: 7px;
-  }
-  #carName {
-    font-size: 17px;
-  }
-  .vehicleLine button:not(#carName) {
-    width: 23px;
-    height: 23px;
-    font-size: 18px;
-  }
-  #menu .bottom {
-    bottom: 4vh;
-    justify-content: flex-end;
-  }
-  #menu .controls {
-    display: none;
-  }
   #raceHud {
     top: 2vh;
     scale: 0.76;
@@ -1459,26 +1144,8 @@ summary {
     top: calc(2vh + 60px);
     font-size: 11px;
   }
-  #actions {
-    width: clamp(235px, 33vw, 320px);
-  }
   #raceQuick kbd {
     display: none;
-  }
-}
-@media (max-width: 385px) {
-  .brand .stripes {
-    display: none;
-  }
-  #chooseMap {
-    font-size: 11px;
-  }
-  #menu .icons {
-    gap: 4px;
-  }
-  #menu .icon {
-    width: 32px;
-    height: 32px;
   }
 }
 
@@ -1635,12 +1302,6 @@ summary {
   font-size: 15px;
   font-variant-numeric: tabular-nums;
 }
-#carNumber {
-  font-size: 10px;
-  letter-spacing: 1px;
-  color: var(--acid);
-  white-space: nowrap;
-}
 #honk {
   position: relative;
 }
@@ -1681,12 +1342,8 @@ summary {
   #hud {
     --radar: clamp(128px, 21vw, 184px);
   }
-  #carNumber,
   #honk kbd {
     display: none;
-  }
-  #picker .samples {
-    gap: 8px;
   }
 }
 @media (max-width: 640px) {
@@ -1715,9 +1372,6 @@ summary {
   }
   #travelTitle {
     margin: 8px 0 2px;
-  }
-  #picker .samples {
-    gap: 6px;
   }
 }
 @media (pointer: coarse) {
