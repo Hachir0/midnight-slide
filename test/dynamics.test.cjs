@@ -142,6 +142,50 @@ test("automatic gearboxes reach every ratio, drop revs on shifts and return to r
   }
 });
 
+test("accelerating out of reverse brakes immediately and keeps R until nearly stopped", () => {
+  const sim = track();
+  for (const [i, model] of sim.fleet.entries()) {
+    sim.start(i);
+    const p = sim.run(480, { KeyS: true });
+    const u = p.u;
+    assert.ok(u < -7 && p.gear === -1, model.name);
+    sim.run(1, { KeyW: true });
+    assert.ok(p.brake && p.gear === -1 && p.u > u, model.name);
+    for (let t = 0; t < 120 && p.u < -0.5; t++) {
+      sim.run(1, { KeyW: true });
+      assert.ok(p.brake && p.gear === -1 && p.boost === 0, model.name);
+    }
+    sim.run(60, { KeyW: true });
+    assert.ok(!p.brake && p.gear === 1 && p.u > 0 && !p.exhaust, model.name);
+  }
+});
+
+test("sliding backwards after a spin does not select reverse", () => {
+  const sim = track();
+  for (const [i, model] of sim.fleet.entries()) {
+    const p = sim.start(i, 100);
+    p.gear = 3;
+    p.yaw = Math.PI;
+    sim.run(1, {});
+    assert.equal(p.gear, 3, model.name);
+    sim.run(1, { KeyS: true });
+    assert.ok(p.gear > 0 && p.brake, model.name);
+    sim.run(240, { KeyS: true });
+    assert.ok(p.gear === -1 && p.u < 0, model.name);
+  }
+});
+
+test("opposing pedals hold the car still with steady brake lights", () => {
+  const sim = track();
+  for (const [i, model] of sim.fleet.entries()) {
+    const p = sim.start(i);
+    for (let t = 0; t < 120; t++) {
+      sim.run(1, { KeyW: true, KeyS: true });
+      assert.ok(p.brake && !p.speed && p.gear === 1, model.name);
+    }
+  }
+});
+
 test("boost builds under load, delays full thrust and bleeds off when lifting", () => {
   const sim = track();
   const p = sim.start(5);

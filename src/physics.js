@@ -291,12 +291,18 @@ function step(dt) {
     slip = abs(beta),
     sideSlip = atan2(-l, max(0.6, abs(u)));
   let spinning = clamp((abs(p.r) - 0.95) / 1.8);
-  let braking = (stop && u > 0.65) || (go && u < -0.65 && speed < 7 && spinning < 0.1);
-  let gas = braking ? 0 : go ? 1 : stop ? -1 : 0;
+  // A backwards slide is not a request for reverse. Select R with the
+  // brake near a standstill and keep it while slowing down from reverse.
+  const previousGear = p.gear,
+    reversing = previousGear < 0 && u < -0.5,
+    braking =
+      (go && stop) ||
+      (stop && !reversing && speed > 0.65) ||
+      (go && (reversing || (u < -0.65 && speed < 7 && spinning < 0.1))),
+    backing = reversing || (stop && !braking),
+    gas = braking ? 0 : go ? 1 : stop ? -1 : 0;
   p.gas = damp(p.gas, gas, gas ? 11 : 15, dt);
   p.brake = braking || handbrake ? 1 : 0;
-  const backing = u < -0.5 && !go && abs(p.r) < 1.6;
-  const previousGear = p.gear;
   let accel = powertrain(p, vehicle, spec, speed, backing, dt),
     lock = abs(steer),
     rolling = clamp((speed - 1) / 5);
@@ -475,7 +481,7 @@ function step(dt) {
     if (chainTime <= 0) bank();
   }
   p.scoring = drifting;
-  wallTimer = go && p.speed < 2 && abs(u) < 2 && !handbrake ? wallTimer + dt : 0;
+  wallTimer = go && !stop && p.speed < 2 && abs(u) < 2 && !handbrake ? wallTimer + dt : 0;
   if (wallTimer > 1.4) info("Задний ход — S    ·    На старт — R", 0.5);
   kick = damp(kick, 0, 6, dt);
   flash = max(0, flash - dt);
