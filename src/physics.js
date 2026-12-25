@@ -87,6 +87,9 @@ function reset() {
     rpm: 1200,
     gear: 1,
     scrub: 0,
+    dirt: 0,
+    scuffs: new Float32Array(12),
+    damaged: false,
     deep: false,
     rotation: 0,
     spins: 0,
@@ -133,12 +136,28 @@ function bank(wall = false) {
   side = 0;
   clearArcs();
 }
+// Three zones on each side, then three across each bumper. Convert the
+// contact normal to the car's frame so the scratches stay on the struck panel.
+function scuffBody(p, nx, nz, offset, impactSpeed) {
+  const slide = abs(p.vx * nz - p.vz * nx),
+    amount = clamp((impactSpeed - 0.7) / 13) + clamp((slide - 5) / 42) * 0.14;
+  if (!amount) return;
+  const right = -nx * cos(p.yaw) - nz * sin(p.yaw),
+    back = nx * sin(p.yaw) - nz * cos(p.yaw),
+    sideHit = abs(right) > abs(back),
+    panel = sideHit ? (right < 0 ? 0 : 3) : (back < 0 ? 6 : 9),
+    zone = sideHit ? -offset / 1.34 : right * 1.6,
+    i = panel + 1 + round(clamp(zone, -1, 1));
+  p.scuffs[i] = min(1, p.scuffs[i] + amount);
+  p.damaged = true;
+}
 function hit(nx, nz, depth, offset) {
   let p = car;
   p.x += nx * depth;
   p.z += nz * depth;
   let vel = p.vx * nx + p.vz * nz;
   if (vel < -0.005) {
+    scuffBody(p, nx, nz, offset, -vel);
     let force = -vel * 1.25;
     p.vx += nx * force;
     p.vz += nz * force;
@@ -333,6 +352,10 @@ function step(dt) {
   p.scrub =
     clamp((wheelSpeed - 1) * 0.19 + (handbrake ? 0.64 : 0) + p.drift * accel * 0.27) *
     clamp((p.speed + rate * 1.6 - 1.5) / 4);
+  // Distance-based spray. The existing drag term records how far the
+  // tires have left the road, so no extra surface probes are needed.
+  const dust = worldId === 1 ? 0.00085 : worldId === 3 ? 0.00072 : 0.00032;
+  p.dirt = min(1, p.dirt + dt * p.speed * (dust + contact.drag * 0.015 + p.scrub * 0.0007));
   let backing = p.u < -0.5 && !go && rate < 1.6;
   let gear = backing ? -1 : 1 + floor(max(0, (p.speed * 3.6 - 56) / 41) + 0.74);
   gear = min(8, gear);

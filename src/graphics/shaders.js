@@ -65,10 +65,11 @@ layout(location=1) in vec3 norm;
 layout(location=2) in vec3 color;
 layout(location=3) in vec3 attr;
 uniform mat4 vp,model;
-out vec3 P,N,C;
+out vec3 P,N,C,panelPos;
 out vec2 uv;
 flat out int kind;
 void main(){
+  panelPos=pos;
   P=(model*vec4(pos,1.)).xyz;
   N=mat3(model)*norm;
   C=color;
@@ -78,7 +79,7 @@ void main(){
 }
 `,
   `
-in vec3 P,N,C;
+in vec3 P,N,C,panelPos;
 in vec2 uv;
 flat in int kind;
 out vec4 outColor;
@@ -86,8 +87,45 @@ uniform vec3 eye,paint;
 uniform sampler2D atlas,shops;
 uniform float facade,climate;
 uniform samplerCube env;
+uniform sampler2D paintNoise;
+uniform float weathering;
+uniform vec3 scuffs[4];
 float sat(float a){
   return clamp(a,0.,1.);
+}
+// Use body coordinates for stable paint wear during steering, roll and pitch.
+// weathering is zero for scenery, the other driver and clean cars.
+vec3 wornPaint(vec3 paintColor){
+  vec3 p=panelPos;
+  bool side=abs(p.z)<2.26 && abs(p.x)>.8;
+  int face=side?(p.x<0.?0:1):(p.z<0.?2:3);
+  float u=side?p.z:p.x, z=u*(side?.66:1.6);
+  vec2 st=vec2(u+float(face)*3.71,p.y);
+  vec4 grain=texture(paintNoise,st*vec2(.11,.19));
+  vec4 spray=texture(paintNoise,st*vec2(.104,.137)+.57);
+  float dirt=weathering-1.;
+  float arch=side?1.-smoothstep(.29,.95,abs(abs(p.z)-1.4)):0.;
+  float height=.13+.54*dirt+.16*arch+(.5-grain.x)*.4;
+  float mud=1.-smoothstep(height-.22,height+.23,p.y);
+  float flecks=smoothstep(.66,.82,spray.g)*smoothstep(.37,.71,grain.r);
+  float coat=sat((.12+mud*.74+flecks*1.2)*dirt*(.45+spray.r*.78+grain.b*.32));
+  coat*=1.-smoothstep(.85,1.24,p.y);
+  vec3 soil=climate<.5?vec3(.19,.154,.15):climate<1.5?vec3(.79,.855,.9):
+            climate<2.5?vec3(.45,.36,.21):vec3(.72,.35,.16);
+  vec3 c=mix(paintColor,soil*(.61+.44*grain.r+.22*spray.b),coat);
+  // Blend adjacent impact zones into chipped, tapered streaks of bare metal.
+  vec3 hits=scuffs[face];
+  vec3 d=vec3(z+1.,z,z-1.);
+  vec3 masks=hits*(1.-smoothstep(vec3(.12),vec3(.94),abs(d)));
+  float damage=max(masks.x,max(masks.y,masks.z));
+  float line=p.y-(side?.55:.49)+.024*sin(2.8*st.x)+.021*(spray.r-.5);
+  vec4 scratches=texture(paintNoise,vec2(st.x*.014,line*.235));
+  float cut=1.-smoothstep(.025,.15+.10*damage,abs(line));
+  float abrasion=damage*cut*(.63+grain.g*.44+spray.r*.48);
+  float stripe=smoothstep(.42,.74,scratches.b);
+  c=mix(c,vec3(.055,.052,.066),sat(abrasion*(.32+stripe)));
+  float metal=smoothstep(.35,.78,scratches.g+.23*grain.r);
+  return mix(c,vec3(.77,.82,.89),sat(abrasion*metal*stripe));
 }
 void main(){
   vec3 n=normalize(N),v=normalize(eye-P),c=C;
@@ -145,6 +183,7 @@ void main(){
       c+=spec*(j==1?vec3(1.,.35,.67):vec3(.62,.86,1.))*(kind==7?.08:.44);
     }
     c*=.59+.41*smoothstep(.03,.55,P.y);
+    if(weathering>.5 && (kind==4||kind==7||kind==8))c=wornPaint(c);
   }
   else{
     c=C*(vec3(.42,.49,.79)+vec3(.32,.23,.26)*max(0.,n.y)+vec3(.10,.015,.05)*n.z);

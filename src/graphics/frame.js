@@ -232,7 +232,14 @@ function worldPass(cam, b, mirror) {
   }
   drawGates();
   for (let m of coneMatrices) draw(coneMesh, m);
+  const worn = car.damaged || car.dirt > 0.001;
+  if (worn) {
+    world.tex("paintNoise", 6, noise);
+    world.v("scuffs[0]", car.scuffs);
+    world.f("weathering", 1 + car.dirt);
+  }
   draw(carMesh, bodyMat);
+  if (worn) world.f("weathering", 0);
   for (let m of wheels) draw(wheelMesh, m);
   drawPeer();
   if (!worldId) points(cam, cityLights, true, b.h);
