@@ -50,7 +50,8 @@ function note(text) {
 function connectionUI() {
   let title = netUp ? "В сети · 2/2" : relay ? "Комната LAN" : flow ? "Подключение" : "С другом";
   $("duoName").textContent = title;
-  $("netOptions").textContent = netUp ? "Подключено" : "Подключение";
+  $("netStatus").textContent = netUp ? "Подключено · 2/2" : "Играть вдвоём";
+  $("netOptions").classList.toggle("live", netUp);
   $("duo").classList.toggle("live", netUp);
   $("directBox").hidden = relay || netUp;
   $("transport").hidden = !!flow;

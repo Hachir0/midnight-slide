@@ -38,13 +38,17 @@ function hud() {
   else minimap();
   raceHUD();
 }
+function setRange(input, value) {
+  input.value = value;
+  const percent = (100 * (value - input.min)) / (input.max - input.min);
+  input.style.setProperty("--filled", percent + "%");
+}
 function settings() {
-  let flag = (b) => (b ? "Вкл" : "Выкл");
-  $("volume").value = volume;
+  setRange($("volume"), volume);
   txt("volText", volume + "%");
-  txt("audio", flag(sound));
-  txt("music", flag(music));
-  txt("assist", assist ? "Лёгкая" : "Выкл");
+  $("audio").setAttribute("aria-checked", String(sound));
+  $("music").setAttribute("aria-checked", String(music));
+  $("assist").setAttribute("aria-checked", String(!!assist));
   txt("cam", ["Погоня", "Панорама", "Капот"][camMode]);
   txt("quality", ["Экономная", "Высокая", "Ультра"][quality]);
   txt("high", fmt(max(best, combo)));
@@ -92,6 +96,14 @@ function start() {
   last = performance.now();
 }
 let pausedFrom;
+function showPauseHelp(open) {
+  $("driftGuide").hidden = !open;
+  $("pauseSettings").hidden = open;
+  $("pauseHelp").setAttribute("aria-pressed", String(open));
+  $("pauseHelp").title = open ? "К настройкам" : "Подсказки по управлению";
+  $("pauseHelp").setAttribute("aria-label", $("pauseHelp").title);
+  $("pauseScroll").scrollTop = 0;
+}
 function pause() {
   hideMap();
   if (mode === "pause") {
@@ -103,10 +115,15 @@ function pause() {
     pausedFrom = mode;
     mode = "pause";
     $("pause").hidden = false;
-    let garage = pausedFrom === "menu";
-    txt("heading", garage ? "Настройки" : "Пауза");
-    txt("resume", garage ? "Готово" : "Продолжить");
-    $("leave").hidden = garage;
+    const fromMenu = pausedFrom === "menu";
+    $("pause").classList.toggle("fromMenu", fromMenu);
+    $("pause").classList.toggle("raceClock", drivingRace());
+    txt("pauseMap", locationsData[worldId].name);
+    txt("pauseMode", drivingRace() ? "Время гонки идёт" : fleet[modelId].name);
+    txt("heading", fromMenu ? "Настройки" : "Пауза");
+    txt("resumeText", fromMenu ? "Готово" : "Продолжить");
+    $("leave").hidden = fromMenu;
+    showPauseHelp(false);
     settings();
   }
   focusGame();
@@ -153,9 +170,9 @@ function toggleAudio() {
   settings();
   audio();
 }
-function cycleCamera() {
+function cycleCamera(delta = 1) {
   resetView();
-  camMode = (camMode + 1) % 3;
+  camMode = (camMode + delta + 3) % 3;
   storeSetting("cam", camMode);
   settings();
   if (mode === "play") info($("cam").textContent, 1.16);
@@ -167,9 +184,12 @@ function fullscreen() {
   ).catch(() => {});
 }
 $("start").onclick = start;
-$("resume").onclick = pause;
+$("resume").onclick = $("closePause").onclick = pause;
+$("pauseHelp").onclick = () => showPauseHelp($("driftGuide").hidden);
+$("returnSettings").onclick = () => showPauseHelp(false);
 $("leave").onclick = back;
-$("cam").onclick = cycleCamera;
+$("cam").onclick = () => cycleCamera();
+$("prevCam").onclick = () => cycleCamera(-1);
 $("audio").onclick = toggleAudio;
 $("assist").onclick = () => {
   assist = 1 - assist;
@@ -182,12 +202,14 @@ $("music").onclick = () => {
   storeSetting("music", music);
   settings();
 };
-$("quality").onclick = () => {
-  quality = (quality + 1) % 3;
+$("prevQuality").onclick = () => cycleQuality(-1);
+$("quality").onclick = () => cycleQuality(1);
+function cycleQuality(delta) {
+  quality = (quality + delta + 3) % 3;
   storeSetting("quality", quality);
   adjust();
   settings();
-};
+}
 for (let [s, fn] of [
   [".audio", toggleAudio],
   [".options", pause],
@@ -271,6 +293,11 @@ addEventListener("keydown", (e) => {
     if (!e.repeat) toggleMap();
     return;
   }
+  if (mode === "pause" && k === "Escape" && !$("driftGuide").hidden) {
+    if (!e.repeat) showPauseHelp(false);
+    return;
+  }
+  if (mode === "pause" && k === "Space" && e.target.tagName === "BUTTON") return;
   if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(k)) e.preventDefault();
   if (e.repeat) return;
   if (k === "KeyF") fullscreen();

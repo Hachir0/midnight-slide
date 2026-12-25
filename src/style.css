@@ -68,8 +68,6 @@ button:focus-visible {
 .topbar,
 .icons,
 .samples,
-.btn,
-.row,
 .speedrow,
 .topScore {
   display: flex;
@@ -128,31 +126,6 @@ svg {
   letter-spacing: 2px;
   font-weight: 700;
   color: #e3e8fa;
-}
-.btn {
-  justify-content: space-between;
-  gap: 46px;
-  color: var(--ink);
-  background: var(--acid);
-  font-size: clamp(15px, 1.3vw, 21px);
-  font-weight: 900;
-  letter-spacing: 1.2px;
-  text-transform: uppercase;
-  height: clamp(52px, 7.7vh, 77px);
-  padding: 0 26px 0 30px;
-  clip-path: polygon(5% 0, 100% 0, 95% 100%, 0 100%);
-  margin-top: 5.1vh;
-  min-width: clamp(236px, 20vw, 325px);
-}
-.btn:hover {
-  color: var(--ink);
-  background: #ebff99;
-  translate: 5px 0;
-}
-.btn svg {
-  width: 29px;
-  height: 26px;
-  stroke-width: 2.4;
 }
 kbd {
   min-width: 25px;
@@ -289,7 +262,6 @@ kbd {
   top: 0;
   bottom: 0;
 }
-#pause,
 #failure {
   display: grid;
   place-items: center;
@@ -312,27 +284,6 @@ kbd {
   letter-spacing: -1px;
   font-style: italic;
   font-size: 30px;
-}
-.row {
-  justify-content: space-between;
-  font-size: 14px;
-  border-bottom: 1px solid #ffffff17;
-  padding: 13px 0;
-}
-.row button {
-  color: var(--acid);
-  font-weight: 700;
-}
-.panel .btn {
-  width: 100%;
-  margin: 24px 0 0;
-  height: 54px;
-}
-.panel footer {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 18px;
-  font-size: 14px;
 }
 .help {
   font-size: 14px;
@@ -404,11 +355,6 @@ kbd {
 @media (max-height: 520px) {
   .topbar {
     top: 4vh;
-  }
-  .btn {
-    height: 44px;
-    min-width: 200px;
-    margin-top: 4vh;
   }
   .icon {
     width: 34px;
@@ -695,17 +641,6 @@ summary {
 }
 .partRow button:hover {
   border-color: var(--acid);
-}
-#volume {
-  width: 48%;
-  accent-color: var(--acid);
-  cursor: pointer;
-}
-#volText {
-  min-width: 39px;
-  text-align: right;
-  font-weight: 700;
-  color: var(--acid);
 }
 #garage {
   position: fixed;
