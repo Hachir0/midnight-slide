@@ -1034,7 +1034,7 @@ summary {
   height: auto;
   aspect-ratio: 1;
 }
-@media (max-height: 790px) {
+@media (max-height: 880px) {
   .tuneSheet {
     padding-block: 14px;
   }
@@ -1043,7 +1043,7 @@ summary {
   }
   .stanceRow,
   .partRow {
-    padding: 5px 0;
+    padding: clamp(3px, 2vh - 11px, 6px) 0;
   }
 }
 .orbitHelp {
