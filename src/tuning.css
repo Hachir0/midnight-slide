@@ -1,0 +1,743 @@
+/* Tuning. Keep the vehicle viewport available for dragging and zooming. */
+#garage {
+  position: fixed;
+  inset: 0;
+  --wing: clamp(30px, 5vw, 135px);
+  --sheet: clamp(365px, 33vw, 490px);
+  background:
+    linear-gradient(90deg, #030711ab, transparent 58%),
+    linear-gradient(0deg, #030614fa, #050b18aa 11%, transparent 28%, transparent 80%, #060b1cb5);
+}
+.tuneSheet {
+  --space: clamp(21px, 2.1vw, 32px);
+  --gap: clamp(14px, 2vh, 22px);
+  --pick: clamp(34px, 4.7vh, 46px);
+  position: absolute;
+  box-shadow: 0 12px 64px #01041654;
+  top: 50%;
+  transform: translateY(-50%);
+  left: var(--wing);
+  width: var(--sheet);
+  height: min(89vh, 708px);
+  backdrop-filter: blur(19px);
+  background: linear-gradient(145deg, #141c2dee, #080e1bee 63%);
+}
+.tuneHead {
+  padding: var(--gap) var(--space) 0;
+}
+.tuneTop,
+.tuneModel,
+#carStats,
+.previewTools,
+.orbitHelp,
+.partTitle,
+.hornListen,
+.styleHint {
+  display: flex;
+  align-items: center;
+}
+.tuneTop,
+.tuneModel,
+.partTitle {
+  justify-content: space-between;
+}
+.tuneTop .stripes {
+  transform: scale(0.72) skewX(-27deg);
+  margin: 0 0 0 -3px;
+}
+.tuneTop .groupTitle {
+  gap: 6px;
+  letter-spacing: 0.2em;
+}
+.tuneModel {
+  gap: 10px;
+  margin: 12px 0 var(--gap);
+}
+.tuneModel > div:first-child {
+  flex: 1;
+  min-width: 0;
+  container-type: inline-size;
+}
+#modelTitle {
+  font:
+    400 min(36px, 13.2cqi)/1.14 Impact,
+    "Arial Black",
+    sans-serif;
+  letter-spacing: 0.01em;
+  margin: 0;
+  transform: skewX(-7deg);
+  transform-origin: center;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+#modelTitle.longModel {
+  font-size: min(30px, 9.65cqi);
+}
+#carStats {
+  margin: 8px 0 0;
+  color: var(--secondary);
+  font-size: 13px;
+  gap: 10px;
+}
+#driveType {
+  font-weight: 750;
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  color: white;
+  border: 1px solid #dce5ff40;
+  border-radius: 4px;
+  padding: 2px 6px;
+}
+.speedLabel {
+  align-self: center;
+  font-size: 13px;
+  color: var(--secondary);
+  text-align: right;
+  white-space: nowrap;
+}
+#topSpeed {
+  font:
+    400 33px/1 Impact,
+    "Arial Black",
+    sans-serif;
+  color: var(--acid);
+  letter-spacing: 0.03em;
+  display: inline-block;
+  transform: skewX(-7deg);
+}
+.speedLabel small {
+  display: block;
+  margin-top: 8px;
+  font-size: 12px;
+}
+.tuneTabs {
+  display: flex;
+  gap: 4px;
+  margin: 0 var(--space);
+  border-bottom: 1px solid var(--line);
+  justify-content: space-between;
+}
+.tuneTabs button {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding-inline: 5px;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 650;
+  height: 46px;
+  color: var(--secondary);
+}
+.tuneTabs svg {
+  width: 18px;
+  height: 18px;
+}
+.tuneTabs button[aria-selected="true"] {
+  color: var(--acid);
+}
+.tuneTabs button[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  background-color: var(--acid);
+}
+.tuneTabs button[aria-selected="false"]:hover {
+  color: #ffffff;
+}
+.tuneHead,
+.tuneTabs {
+  flex: none;
+}
+#tuneScroll {
+  padding: 0 var(--space);
+  flex: 1;
+}
+#tuneScroll section {
+  min-height: 100%;
+}
+#powerParts,
+#styleParts,
+#hornParts {
+  display: flex;
+  flex-direction: column;
+}
+#powerParts .partRow {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  flex: 1;
+  gap: 9px;
+  padding-block: 11px;
+}
+#powerParts .partRow + .partRow {
+  border-top: 1px solid var(--line);
+}
+.partTitle,
+.stanceRow label {
+  color: white;
+  font-size: 16px;
+  font-weight: 650;
+}
+.partTitle span {
+  color: #b6c4d9;
+  font-size: 13px;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+}
+#powerParts .partTitle span {
+  color: var(--acid);
+}
+.choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px solid #e8f1ff1f;
+  border-radius: 10px;
+  background: #050b18a8;
+  padding: 3px;
+  gap: 3px;
+}
+.choices button {
+  height: var(--pick);
+  color: #c1cce0;
+  font-weight: 600;
+  font-size: 14px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+}
+.choices button:hover,
+.hornBank button:hover {
+  background: #dce7ff10;
+  color: #fff;
+}
+.choices button[aria-pressed="true"],
+.hornBank button[aria-pressed="true"] {
+  background: #d0ff361a;
+  color: var(--acid);
+  border-color: #cfff365e;
+}
+.choices button:focus-visible {
+  outline-offset: -1px;
+}
+.partRow small,
+.stanceRow small,
+.styleHint,
+.hornHeading p,
+.hornListen small {
+  color: var(--secondary);
+  font-size: 13px;
+  line-height: 1.35;
+}
+.tuneSheet .panelActions {
+  flex: none;
+  padding: 10px var(--space) calc(var(--gap) + 4px);
+}
+.tuneSheet .mainAction {
+  height: clamp(46px, 6.1vh, 56px);
+}
+#styleParts {
+  padding: var(--gap) 0;
+  justify-content: space-between;
+  gap: 14px;
+}
+#styleParts .styleHint {
+  margin: 0;
+  gap: 9px;
+}
+.styleHint svg {
+  width: 17px;
+  height: 17px;
+  color: var(--secondary);
+}
+#finishColors .samples {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  margin: 13px 5px 5px;
+  gap: clamp(8px, 0.72vw, 12px);
+  transform: skewX(-12deg);
+}
+#finishColors .samples button {
+  border-radius: 4px;
+  height: clamp(20px, 3.2vh, 28px);
+  border: 1px solid #ffffff24;
+  background-image: linear-gradient(155deg, #ffffff33, transparent 65%);
+}
+#finishColors .selected {
+  outline-offset: 2px;
+}
+#finishColors .selected::after {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 4px;
+  border: solid #0b1425;
+  border-width: 0 0 2px 2px;
+  transform: translateY(-2px) rotate(-45deg);
+}
+#finishColors .selected[data-dark]::after {
+  border-color: white;
+}
+#styleParts .partRow,
+#stanceRows .stanceRow {
+  display: grid;
+  grid-template-columns: clamp(96px, 8vw, 119px) minmax(0, 1fr);
+  align-items: center;
+}
+#styleParts .partTitle,
+.stanceRow label {
+  font-size: 14px;
+}
+#bodyParts {
+  display: grid;
+  gap: 9px;
+}
+#bodyParts .choices {
+  padding: 2px;
+}
+#bodyParts .choices button {
+  font-size: 13px;
+  height: clamp(29px, 4vh, 36px);
+}
+#stanceRows {
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 13px;
+  padding-top: 12px;
+}
+#stanceRows .stanceRow {
+  grid-template-columns: clamp(104px, 8.5vw, 130px) minmax(0, 1fr) 63px;
+  gap: 0 7px;
+}
+.stanceRow small {
+  grid-column: 1/-1;
+  font-size: 12px;
+}
+#hornParts {
+  justify-content: center;
+  gap: var(--gap);
+  padding-block: var(--gap);
+}
+#hornName {
+  color: var(--acid);
+}
+.hornHeading p {
+  margin: 6px 0 0;
+}
+.hornHeading kbd {
+  margin-left: 1px;
+}
+.hornBank {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+  flex: 1;
+}
+.hornBank button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  background-color: #c5d6ff09;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 10px;
+}
+.wave {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: clamp(21px, 3.3vh, 32px);
+  width: 100%;
+  opacity: 0.65;
+}
+.wave i {
+  border-radius: 2px;
+  background: currentColor;
+  width: 3px;
+}
+[aria-pressed="true"] .wave {
+  opacity: 1;
+}
+.hornListen {
+  gap: 15px;
+}
+#hornPlay {
+  flex: 0 0 43%;
+  height: 43px;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 600;
+}
+#hornPlay svg {
+  color: var(--acid);
+  width: 17px;
+  height: 17px;
+}
+.hornListen small {
+  font-size: 12px;
+}
+.previewTools {
+  position: absolute;
+  right: var(--wing);
+  top: 5vh;
+  gap: 17px;
+  font-weight: 600;
+  font-size: 13px;
+  text-shadow: 0 2px 7px #02061bb3;
+}
+.orbitHelp {
+  gap: 8px;
+}
+.orbitHelp svg {
+  width: 18px;
+  height: 18px;
+}
+#specsButton,
+#previewReset {
+  border-radius: 9px;
+  border: 1px solid #e8efff33;
+  background-color: #0a12209e;
+  backdrop-filter: blur(14px);
+  height: 38px;
+}
+#specsButton {
+  display: none;
+  padding: 0 12px;
+}
+#previewReset {
+  width: 38px;
+}
+#previewReset svg {
+  width: 18px;
+  height: 18px;
+}
+#chassis {
+  display: grid;
+  grid-template-columns: repeat(5, auto);
+  justify-content: space-between;
+  align-items: center;
+  position: absolute;
+  inset: auto var(--wing) 6.2vh calc(var(--wing) * 2 + var(--sheet));
+  padding: 24px 0 0;
+  border-top: 1px solid #ffffff42;
+  text-shadow: 0 2px 6px #03071c;
+}
+#chassis::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 0;
+  width: 54px;
+  height: 2px;
+  background-color: var(--acid);
+}
+#chassis span {
+  display: block;
+  color: #b8c2d6;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: clamp(10px, 0.8vw, 15px);
+  font-weight: 650;
+}
+#chassis b {
+  display: block;
+  margin-top: 7px;
+  font-size: clamp(16px, 1.31vw, 23px);
+  line-height: 1.16;
+  white-space: nowrap;
+}
+#engineDetails {
+  grid-column: 1/-1;
+  font-size: 12px;
+  color: #c3cee4;
+  margin-top: 5px;
+}
+
+@media (max-height: 780px), (max-width: 1150px) {
+  #garage {
+    --wing: 3vw;
+    --sheet: clamp(335px, 36vw, 460px);
+  }
+  .tuneSheet {
+    --gap: 12px;
+    --control: 32px;
+    --space: clamp(15px, 1.9vw, 25px);
+    --pick: 33px;
+    height: min(93vh, 680px);
+  }
+  .tuneModel {
+    margin: 5px 0 7px;
+  }
+  #carStats {
+    margin-top: 5px;
+  }
+  .tuneTabs button {
+    height: 42px;
+  }
+  .tuneSheet .panelActions {
+    padding-block: 7px 14px;
+  }
+  #powerParts .partRow {
+    gap: 7px;
+    padding-block: 9px;
+  }
+  #chassis {
+    padding-top: 16px;
+    bottom: 4.5vh;
+  }
+  #styleParts {
+    gap: 10px;
+  }
+  #stanceRows {
+    gap: 8px;
+    padding-top: 9px;
+  }
+}
+@media (max-height: 670px), (max-width: 1000px) {
+  .tuneSheet {
+    --pick: 30px;
+    --gap: 9px;
+    --control: 31px;
+  }
+  .tuneTabs button {
+    height: 38px;
+    gap: 6px;
+    padding-inline: 3px;
+    font-size: 13px;
+  }
+  .tuneTabs svg {
+    width: 16px;
+    height: 16px;
+  }
+  .partTitle {
+    font-size: 15px;
+  }
+  .partTitle span,
+  .partRow small,
+  .styleHint,
+  .hornHeading p {
+    font-size: 12px;
+  }
+  .choices button {
+    font-size: 13px;
+  }
+  #powerParts .partRow {
+    gap: 5px;
+    padding-block: 6px;
+  }
+  #styleParts .partTitle,
+  .stanceRow label,
+  #hornPlay,
+  .stanceRow output {
+    font-size: 13px;
+  }
+  #styleParts {
+    gap: 7px;
+  }
+  #bodyParts {
+    gap: 5px;
+  }
+  #bodyParts .choices button {
+    height: 26px;
+    font-size: 12px;
+  }
+  #finishColors .samples {
+    margin-block: 8px 4px;
+    gap: 7px;
+  }
+  #stanceRows {
+    padding-top: 6px;
+    gap: 5px;
+  }
+  #stanceRows .stanceRow {
+    grid-template-columns: 100px minmax(0, 1fr) 52px;
+  }
+  .tuneSheet .mainAction {
+    height: 41px;
+    font-size: 15px;
+  }
+  .tuneSheet .panelActions {
+    padding-block: 6px 11px;
+  }
+  .hornBank button {
+    gap: 5px;
+    padding: 7px;
+  }
+  .hornListen {
+    gap: 10px;
+  }
+  #chassis b {
+    font-size: 15px;
+    margin-top: 4px;
+  }
+}
+@media (max-width: 1000px) {
+  #garage {
+    --wing: 2vw;
+    --sheet: clamp(292px, 38vw, 365px);
+  }
+  #topSpeed {
+    font-size: 26px;
+  }
+  .speedLabel {
+    font-size: 12px;
+  }
+  .speedLabel small {
+    margin-top: 4px;
+    font-size: 11px;
+  }
+  #carStats {
+    font-size: 12px;
+    gap: 6px;
+  }
+  #styleParts .partRow {
+    grid-template-columns: 86px minmax(0, 1fr);
+  }
+  #hornPlay {
+    flex-basis: 46%;
+  }
+}
+@media (max-height: 570px), (max-aspect-ratio: 27/25), (max-width: 935px) {
+  .orbitHelp {
+    display: none;
+  }
+  #specsButton {
+    display: block;
+  }
+  .previewTools {
+    top: 3.5vh;
+    gap: 10px;
+  }
+  #specsButton[aria-expanded="true"] {
+    border-color: var(--acid);
+    color: var(--acid);
+  }
+  #chassis {
+    display: none;
+    inset: calc(3.5vh + 47px) var(--wing) auto auto;
+    border-radius: 12px;
+    background: #0b1224f5;
+    padding: 17px;
+    border: 1px solid #e8efff33;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 13px;
+    width: min(315px, calc(100vw - var(--sheet) - var(--wing) * 3));
+  }
+  #garage.showSpecs #chassis {
+    display: grid;
+  }
+  #chassis::before {
+    display: none;
+  }
+  #chassis b {
+    font-size: 15px;
+  }
+  #chassis div:first-child {
+    grid-column: 1/-1;
+  }
+  #engineDetails {
+    margin: 0;
+  }
+}
+@media (max-aspect-ratio: 27/25) {
+  #garage {
+    --wing: 3vw;
+    --sheet: min(94vw, 475px);
+  }
+  .tuneSheet {
+    top: auto;
+    bottom: 1.6vh;
+    left: 50%;
+    transform: translateX(-50%);
+    height: min(59vh, 620px);
+  }
+  .previewTools {
+    top: 2vh;
+    left: var(--wing);
+    justify-content: space-between;
+  }
+  #chassis {
+    inset: calc(2vh + 46px) auto auto var(--wing);
+    width: min(94vw, 315px);
+  }
+}
+@media (max-aspect-ratio: 3/5) {
+  .tuneSheet {
+    height: min(61vh, 620px);
+  }
+}
+@media (max-height: 580px), (max-aspect-ratio: 27/25) and (max-height: 960px) {
+  .tuneHead {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-top: 9px;
+  }
+  .tuneTop {
+    order: 1;
+  }
+  .tuneTop h2,
+  #carStats {
+    display: none;
+  }
+  .tuneModel {
+    flex: 1;
+    margin: 0;
+  }
+  #topSpeed {
+    font-size: 22px;
+  }
+  #modelTitle {
+    font-size: min(25px, 13cqi);
+  }
+  #modelTitle.longModel {
+    font-size: min(23px, 9.65cqi);
+  }
+  .speedLabel {
+    font-size: 11px;
+  }
+  .speedLabel small {
+    margin-top: 2px;
+    font-size: 10px;
+  }
+  .tuneTabs {
+    margin-top: 4px;
+  }
+  .tuneSheet .panelActions {
+    border-top: 1px solid var(--line);
+  }
+}
+@media (max-width: 800px) and (min-aspect-ratio: 27/25), (max-width: 365px) {
+  .tuneSheet {
+    --space: 11px;
+  }
+  .tuneTabs svg {
+    display: none;
+  }
+  .partTitle {
+    font-size: 14px;
+  }
+  .partTitle span {
+    font-size: 11px;
+  }
+  #styleParts .partRow {
+    grid-template-columns: 79px minmax(0, 1fr);
+  }
+  #styleParts .partTitle,
+  .stanceRow label,
+  #hornPlay,
+  .hornBank button {
+    font-size: 12px;
+  }
+  .choices button {
+    font-size: 12px;
+  }
+  .hornListen small {
+    font-size: 11px;
+  }
+}

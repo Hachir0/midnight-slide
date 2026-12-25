@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="src/style.css" />
     <link rel="stylesheet" href="src/menu.css" />
     <link rel="stylesheet" href="src/panels.css" />
+    <link rel="stylesheet" href="src/tuning.css" />
   </head>
   <body>
     <canvas id="view" title=""></canvas>
@@ -199,36 +200,127 @@
           </div>
         </footer>
       </section>
-      <section id="garage" hidden>
-        <div class="tuneSheet">
-          <div class="topLine">
-            <span class="caption green">BAY 09 / Тюнинг</span
-            ><button id="garageClose" class="dismiss" aria-label="В меню">×</button>
-          </div>
-          <h2 id="modelTitle"></h2>
-          <div id="carStats">
-            <b id="driveType"></b>
-            <span id="carType"></span>
-            <span><b id="topSpeed"></b> км/ч</span>
-          </div>
-          <div id="chassis">
-            <span>Масса<b id="carMass"></b></span>
-            <span>Перед / зад<b id="weightSplit"></b></span>
-            <span>База<b id="wheelbase"></b></span>
-            <span>Выворот<b id="steerLock"></b></span>
-          </div>
-          <div id="tuneRows"></div>
-          <div class="partRow hornRow">
-            <span>Клаксон</span><button id="hornPrev" aria-label="Предыдущий клаксон">‹</button
-            ><b id="hornName"></b><button id="hornNext" aria-label="Следующий клаксон">›</button>
-            <button id="hornPlay" title="Прослушать">
-              <svg viewBox="0 0 24 24"><path fill="currentColor" d="M7 4L20 12 7 20Z" /></svg>
+      <section id="garage" hidden aria-label="Тюнинг">
+        <div class="gamePanel tuneSheet">
+          <header class="tuneHead">
+            <div class="tuneTop">
+              <h2 class="groupTitle"><i class="stripes" aria-hidden="true"></i> Тюнинг</h2>
+              <button id="garageClose" class="toolButton" aria-label="В меню" title="В меню · Esc">
+                <svg><use href="#crossIcon" /></svg>
+              </button>
+            </div>
+            <div class="tuneModel">
+              <div>
+                <h3 id="modelTitle"></h3>
+                <p id="carStats"><b id="driveType"></b><span id="carType"></span></p>
+              </div>
+              <div class="speedLabel">
+                <strong id="topSpeed"></strong> км/ч
+                <small>Макс. скорость</small>
+              </div>
+            </div>
+          </header>
+          <div class="tuneTabs" role="tablist" aria-label="Разделы тюнинга">
+            <button id="tab-power" role="tab" aria-selected="true" aria-controls="powerParts">
+              <svg viewBox="0 0 24 24">
+                <path d="M3 19a10 10 0 1 1 18 0H3ZM12 5v2M5 10l1.5 1M19 10l-1.5 1M12 15l4-7" />
+                <circle cx="12" cy="15" r="1.5" />
+              </svg>
+              Динамика
+            </button>
+            <button
+              id="tab-style"
+              role="tab"
+              aria-selected="false"
+              tabindex="-1"
+              aria-controls="styleParts"
+            >
+              <svg viewBox="0 0 24 24">
+                <path d="m3 11 2.5-6h13l2.5 6M2 10h20M4 10l-1 2v7h3v-2h12v2h3v-7l-1-2M6 13h2m8 0h2" />
+              </svg>
+              Кузов
+            </button>
+            <button
+              id="tab-horn"
+              role="tab"
+              aria-selected="false"
+              tabindex="-1"
+              aria-controls="hornParts"
+            >
+              <svg viewBox="0 0 24 24">
+                <path
+                  d="M3 10h5l7-5v14l-7-5H3zM8 10v4M15 4v16M18 12h4M18 8l3-3M18 16l3 3M7 14l2 5H6l-2-5"
+                />
+              </svg>
+              Клаксон
             </button>
           </div>
-          <div id="finishColors"></div>
-          <button id="garageDone" class="action">Готово</button>
+          <div class="panelScroll" id="tuneScroll">
+            <section id="powerParts" role="tabpanel" aria-labelledby="tab-power"></section>
+            <section id="styleParts" role="tabpanel" aria-labelledby="tab-style" hidden>
+              <p class="styleHint">
+                <svg viewBox="0 0 24 24">
+                  <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+                Меняется только внешний вид машины.
+              </p>
+              <div class="coat">
+                <div class="partTitle">Цвет кузова <span id="finishTitle"></span></div>
+                <div id="finishColors"></div>
+              </div>
+              <div id="bodyParts"></div>
+              <div id="stanceRows"></div>
+            </section>
+            <section id="hornParts" role="tabpanel" aria-labelledby="tab-horn" hidden>
+              <div class="hornHeading">
+                <div class="partTitle">Сигнал <span id="hornName"></span></div>
+                <p>Выбери звук для этой машины. В заезде жми <kbd>H</kbd>.</p>
+              </div>
+              <div class="hornBank" role="group" id="hornBank" aria-label="Выбор клаксона"></div>
+              <div class="hornListen">
+                <button id="hornPlay" class="quietAction">
+                  <svg viewBox="0 0 24 24">
+                    <path fill="currentColor" stroke="none" d="M7 4L20 12 7 20Z" />
+                  </svg>
+                  <span id="listenLabel">Прослушать</span>
+                </button>
+                <small>Чем ближе друг, тем громче он слышит сигнал.</small>
+              </div>
+            </section>
+          </div>
+          <footer class="panelActions">
+            <button id="garageDone" class="mainAction">
+              <svg><use href="#checkIcon" /></svg>Готово
+            </button>
+          </footer>
         </div>
-        <span class="orbitHelp">Потяни, чтобы повернуть машину</span>
+        <div class="previewTools">
+          <button id="specsButton" aria-expanded="false" aria-controls="chassis">Характеристики</button>
+          <span class="orbitHelp">
+            <svg viewBox="0 0 24 24">
+              <rect x="5" y="2" width="14" height="20" rx="7" />
+              <path d="M12 6v4" />
+            </svg>
+            <span>Вращение и масштаб</span>
+          </span>
+          <button
+            class="toolButton"
+            id="previewReset"
+            title="Сбросить вид · V"
+            aria-label="Сбросить вид"
+          >
+            <svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7" /></svg>
+          </button>
+        </div>
+        <div id="chassis">
+          <div><span>Двигатель</span><b id="engineType"></b></div>
+          <div><span>Масса</span><b id="carMass"></b></div>
+          <div><span>Перед / зад</span><b id="weightSplit"></b></div>
+          <div><span>База</span><b id="wheelbase"></b></div>
+          <div><span>Выворот</span><b id="steerLock"></b></div>
+          <div id="engineDetails"></div>
+        </div>
       </section>
       <section class="veil" id="locations" hidden>
         <div class="panel locPanel">

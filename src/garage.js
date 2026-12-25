@@ -61,27 +61,194 @@ function changeCar(by) {
 const parts = [
   [0, "Мощность", ["Сток", "Stage 1", "Stage 2"]],
   [1, "Шины", ["Дрифт", "Спорт", "Слики"]],
-  [5, "Задний дифф.", ["Свободный", "LSD", "100%"]],
+  [5, "Дифференциал", ["Свободный", "LSD", "100%"]],
   [2, "Антикрыло", ["Нет", "Лип", "GT"]],
   [3, "Диски", ["Хром", "Графит", "Бронза"]],
   [4, "Полосы", ["Нет", "Чёрные", "Белые"]],
 ];
+
 const tyreHints = [
-  "Легче сорвать заднюю ось в занос",
-  "Баланс сцепления и скольжения",
-  "Быстрее разгон и торможение",
+  "Проще уйти в занос, но тормозной путь длиннее.",
+  "Держат поворот, но легче скользят, чем слики.",
+  "Быстрее старт и торможение. Сложнее уйти в занос.",
 ];
 const diffHints = [
-  "Легче выровнять машину после заноса",
-  "Частичная блокировка под тягой",
-  "Легче удерживать занос на газу",
+  "Колёса вращаются независимо. Занос под газом сложнее.",
+  "Проще удерживать занос, добавляя газ.",
+  "Оба задних колеса быстрее срываются в занос.",
 ];
+
+// Compare against this car's stock setup, using the same coefficients as the simulation.
+function tuningFeedback(i, spec = performanceSpec(i)) {
+  const car = fleet[i],
+    [boost, tyres, , , , diff] = setup[i];
+  const gain = spec.speed - car.v;
+  const thrust = round((1000 * spec.accel * car.mass) / car.force) / 10;
+  return {
+    0: [
+      "Тяга " + thrust.toLocaleString("ru-RU") + "%",
+      boost
+        ? "Быстрее разгон и +" + gain + " км/ч к максимуму."
+        : "Штатная тяга. Для быстрого разгона выбери Stage 1 или 2.",
+    ],
+    1: ["Сцепление " + round(spec.tyre.grip * 100) + "%", tyreHints[tyres]],
+    5: ["Блокировка " + round(spec.differential.lock * 100) + "%", diffHints[diff]],
+  };
+}
+
 function showStance(id, unit) {
   const value = stance[modelId][id];
-  $(id).value = value;
+  setRange($(id), value);
   const label = (value > 0 ? "+" : "") + value + unit;
   $(id).setAttribute("aria-valuetext", label);
   txt(id + "Value", label);
+}
+
+function markChoice(row, index) {
+  for (const [j, button] of Array.from(row.children).entries()) {
+    button.setAttribute("aria-pressed", String(j === index));
+  }
+}
+
+function updateHorn() {
+  const chosen = horns[modelId],
+    name = hornLabels[chosen];
+  txt("hornName", name);
+  markChoice($("hornBank"), chosen);
+  const audible = sound && volume > 0;
+  txt("listenLabel", audible ? "Прослушать" : "Включить звук");
+  $("hornPlay").title = audible ? "Прослушать · H" : "Включить звук и прослушать";
+  $("hornPlay").setAttribute("aria-label", $("listenLabel").textContent + " · " + name);
+  $("honk").title = name + " · H";
+}
+
+function selectTuneTab(tab) {
+  for (const button of document.querySelectorAll(".tuneTabs button")) {
+    const active = tab === button;
+    button.setAttribute("aria-selected", String(active));
+    button.tabIndex = active ? 0 : -1;
+    $(button.getAttribute("aria-controls")).hidden = !active;
+  }
+  $("tuneScroll").scrollTop = 0;
+}
+
+function toggleSpecs(open) {
+  $("specsButton").setAttribute("aria-expanded", String(open));
+  $("garage").classList.toggle("showSpecs", open);
+}
+
+function initTuning() {
+  const tabs = Array.from(document.querySelectorAll(".tuneTabs button"));
+  for (const [i, tab] of tabs.entries()) {
+    tab.onclick = () => selectTuneTab(tab);
+    tab.onkeydown = (e) => {
+      const shift = { ArrowRight: 1, ArrowLeft: -1 }[e.code];
+      if (!shift) return;
+      e.preventDefault();
+      const next = tabs[(i + shift + tabs.length) % tabs.length];
+      selectTuneTab(next);
+      next.focus();
+    };
+  }
+  $("specsButton").onclick = () =>
+    toggleSpecs($("specsButton").getAttribute("aria-expanded") !== "true");
+  $("previewReset").onclick = () => {
+    resetView();
+    orbit = 0;
+  };
+
+  for (const [j, label, list] of parts) {
+    const driving = j === 0 || j === 1 || j === 5;
+    const row = document.createElement("div");
+    row.className = "partRow";
+    const title = document.createElement("div");
+    title.className = "partTitle";
+    title.id = "label" + j;
+    title.textContent = label;
+    const options = document.createElement("div");
+    options.className = "choices";
+    options.id = "part" + j;
+    options.setAttribute("role", "group");
+    options.setAttribute("aria-labelledby", title.id);
+    row.append(title, options);
+    if (driving) {
+      const metric = document.createElement("span");
+      metric.id = "metric" + j;
+      title.append(metric);
+      const hint = document.createElement("small");
+      hint.id = "hint" + j;
+      hint.setAttribute("aria-live", "polite");
+      options.setAttribute("aria-describedby", hint.id);
+      row.append(hint);
+    }
+    for (const [index, choice] of list.entries()) {
+      const button = document.createElement("button");
+      button.textContent = choice;
+      button.onclick = () => {
+        const delta = index - setup[modelId][j];
+        if (delta) tunePart(j, delta);
+      };
+      options.append(button);
+    }
+    $(driving ? "powerParts" : "bodyParts").append(row);
+  }
+
+  for (const { id, label, min, max, step, unit } of stanceControls) {
+    const row = document.createElement("div");
+    row.className = "stanceRow";
+    row.innerHTML = '<label></label><input type="range"><output></output><small></small>';
+    const caption = row.querySelector("label"),
+      output = row.querySelector("output"),
+      slider = row.querySelector("input"),
+      hint = row.querySelector("small");
+    caption.htmlFor = id;
+    caption.textContent = id === "rideHeight" ? "Высота кузова" : label + " колёс";
+    Object.assign(slider, { id, min, max, step });
+    output.setAttribute("for", id);
+    output.id = id + "Value";
+    hint.id = id + "Hint";
+    hint.textContent =
+      id === "rideHeight"
+        ? "Минус занижает кузов, плюс приподнимает."
+        : "Чем ближе к −10°, тем сильнее наклон колёс внутрь.";
+    slider.setAttribute("aria-describedby", hint.id);
+    slider.oninput = () => {
+      stance[modelId][id] = slider.valueAsNumber;
+      storeSetting("stance" + slotKey(modelId), stance[modelId]);
+      showStance(id, unit);
+    };
+    $("stanceRows").append(row);
+  }
+
+  // Decorative equalizer glyphs illustrate the rhythm of each preset.
+  const patterns = [
+    [3, 7, 10, 7, 3, 1, 1, 5, 10, 12, 10, 7, 3],
+    [1, 4, 9, 13, 5, 2, 1, 3, 8, 10, 5, 3, 1],
+    [5, 9, 11, 8, 12, 10, 13, 10, 11, 8, 9, 7, 4],
+    [2, 6, 1, 8, 3, 9, 2, 10, 5, 13, 7, 4, 2],
+    [3, 7, 12, 8, 4, 2, 7, 9, 7, 6, 4, 2, 1],
+    [4, 9, 1, 6, 10, 1, 7, 11, 3, 10, 13, 9, 5],
+  ];
+  for (const [index, name] of hornLabels.entries()) {
+    const button = document.createElement("button");
+    button.setAttribute("aria-label", name);
+    const wave = document.createElement("span");
+    wave.className = "wave";
+    wave.setAttribute("aria-hidden", "true");
+    for (const h of patterns[index % patterns.length]) {
+      const bar = document.createElement("i");
+      bar.style.height = h * 7.5 + "%";
+      wave.append(bar);
+    }
+    button.append(wave, name);
+    button.onclick = () => selectHorn(index);
+    $("hornBank").append(button);
+  }
+  $("hornPlay").onclick = () => {
+    if (!sound || !volume) setSound(true);
+    previewHorn();
+    updateHorn();
+  };
 }
 function refreshMenu() {
   let v = fleet[modelId],
@@ -91,11 +258,9 @@ function refreshMenu() {
   txt("carName", displayName);
   $("carName").classList.toggle("longModel", displayName.length > 16);
   txt("carNumber", String(modelId + 1).padStart(2, "0") + " / " + String(fleet.length).padStart(2, "0"));
-  txt("hornName", hornLabels[horns[modelId]]);
-  $("hornPlay").title = "Прослушать · H";
-  $("hornPlay").setAttribute("aria-label", "Прослушать клаксон " + hornLabels[horns[modelId]]);
-  $("honk").title = hornLabels[horns[modelId]] + " · H";
+  updateHorn();
   txt("modelTitle", v.name);
+  $("modelTitle").classList.toggle("longModel", v.name.length > 17);
   txt("mapTitle", loc.name);
   txt("worldCaption", "BAY 09 / " + loc.name);
   txt("climate", loc.climate);
@@ -112,11 +277,16 @@ function refreshMenu() {
   txt("wheelbase", round(v.wheelbase * 1000) + " мм");
   txt("steerLock", v.maxSteer + "°");
   const tune = setup[modelId];
-  parts.forEach(([j, , list]) => txt("part" + j, list[tune[j]]));
-  const engine = v.turbo ? "Турбо" : "Атмосферный";
-  txt("hint0", engine + " · " + v.gears.length + " передач · " + v.redline + " об/мин");
-  txt("hint1", tyreHints[tune[1]]);
-  txt("hint5", diffHints[tune[5]]);
+  const feedback = tuningFeedback(modelId, sp);
+  for (const [j] of parts) {
+    markChoice($("part" + j), tune[j]);
+    if (feedback[j]) {
+      txt("metric" + j, feedback[j][0]);
+      txt("hint" + j, feedback[j][1]);
+    }
+  }
+  txt("engineType", v.turbo ? "Турбо" : "Атмосферный");
+  txt("engineDetails", v.gears.length + " передач · " + fmt(v.redline) + " об/мин");
   for (const { id, unit } of stanceControls) showStance(id, unit);
   $("menu").classList.toggle("day", worldId !== 0);
 }
@@ -130,6 +300,8 @@ function showGarage(open) {
   tuning = open;
   $("menu").hidden = open;
   $("garage").hidden = !open;
+  toggleSpecs(false);
+  if (open) selectTuneTab($("tab-power"));
   (open ? $("finishColors") : document.querySelector(".paint")).append($("samples"));
   resetView();
   focusGame();
@@ -191,9 +363,7 @@ function openLocations() {
 }
 function initGarage() {
   cameraInput();
-  $("hornPrev").onclick = () => selectHorn(-1);
-  $("hornNext").onclick = () => selectHorn(1);
-  $("hornPlay").onclick = previewHorn;
+  initTuning();
   $("honk").onclick = honk;
   $("prevCar").onclick = () => changeCar(-1);
   $("nextCar").onclick = () => changeCar(1);
@@ -211,41 +381,6 @@ function initGarage() {
     settings();
     audio();
   };
-  for (const { id, label, min, max, step, unit } of stanceControls) {
-    const row = document.createElement("div");
-    row.className = "stanceRow";
-    row.innerHTML = `<label for="${id}">${label}</label><input type="range">
-      <output id="${id}Value" for="${id}"></output>`;
-    const slider = row.querySelector("input");
-    Object.assign(slider, { id, min, max, step });
-    slider.oninput = () => {
-      stance[modelId][id] = slider.valueAsNumber;
-      storeSetting("stance" + slotKey(modelId), stance[modelId]);
-      showStance(id, unit);
-    };
-    $("tuneRows").append(row);
-  }
-  parts.forEach(([j, label]) => {
-    const row = document.createElement("div");
-    row.className = "partRow";
-    row.innerHTML =
-      "<span>" +
-      label +
-      '</span><button aria-label="' +
-      label +
-      ' назад">‹</button><b aria-live="polite" id="part' +
-      j +
-      '"></b><button aria-label="' +
-      label +
-      ' вперёд">›</button>';
-    if (j === 0 || j === 1 || j === 5) {
-      const hint = document.createElement("small");
-      hint.id = "hint" + j;
-      row.append(hint);
-    }
-    row.querySelectorAll("button").forEach((el, k) => (el.onclick = () => tunePart(j, k ? 1 : -1)));
-    $("tuneRows").append(row);
-  });
   refreshMenu();
 }
 function easeCamera(dt) {

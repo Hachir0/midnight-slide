@@ -56,6 +56,7 @@ function settings() {
     .querySelectorAll(".audio use")
     .forEach((e) => e.setAttribute("href", sound ? "#speaker" : "#muted"));
   txt("colorTitle", paintNames[paintIndex]);
+  txt("finishTitle", paintNames[paintIndex]);
   document.querySelectorAll("#samples button").forEach((el, i) => {
     el.classList.toggle("selected", paintIndex === i);
     el.setAttribute("aria-pressed", paintIndex === i);
@@ -160,7 +161,10 @@ function restart() {
   info("Новый заезд", 1.25);
 }
 function toggleAudio() {
-  sound = !sound;
+  setSound(!sound);
+}
+function setSound(enabled) {
+  sound = enabled;
   if (sound && !volume) {
     volume = 45;
     storeSetting("volume", volume);
@@ -259,7 +263,12 @@ addEventListener("keydown", (e) => {
     return;
   }
   if (tuning) {
-    if (k === "Escape" || k === "Enter") showGarage(false);
+    if (k === "Escape" && $("garage").classList.contains("showSpecs")) {
+      toggleSpecs(false);
+      return;
+    }
+    if (k === "KeyV") $("previewReset").click();
+    if (k === "Escape" || (k === "Enter" && e.target.tagName !== "BUTTON")) showGarage(false);
     return;
   }
   if (k === "KeyH" && mode === "play") {
