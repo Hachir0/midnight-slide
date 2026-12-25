@@ -47,7 +47,6 @@ function meetDriver() {
   if (drivingRace()) return;
   let p = otherCar;
   if (!p) return;
-  let options = [];
   for (let r of [6.8, 11, 16])
     for (let i = 0; i < 16; i++) {
       let a = p.yaw + PI + (i * T) / 16,
@@ -59,13 +58,11 @@ function meetDriver() {
         islands.some(([u, v, d]) => hypot(x - u, z - v) < d + 3.1)
       )
         continue;
-      options.push([x, z, p.yaw]);
+      hideMap();
+      respawn(x, z, p.yaw);
+      info("Рядом с другом");
+      return;
     }
-  if (options.length) {
-    hideMap();
-    respawn(...options[0]);
-    info("Рядом с другом");
-  }
 }
 // A driving overlay keeps the clock, keys, audio and network state live.
 let mapOpen = false;
@@ -93,9 +90,9 @@ function initNavigator() {
   $("map").onclick = $("zone").onclick = toggleMap;
   $("closeMap").onclick = hideMap;
   $("meet").onclick = meetDriver;
-  spots.forEach(([n, x, z, a, desc], i) => {
+  spots.forEach(([name], i) => {
     let b = document.createElement("button");
-    b.innerHTML = "<b>0" + (i + 1) + "</b><span>" + n + "<small>" + desc + "</small></span>";
+    b.innerHTML = "<b>0" + (i + 1) + "</b><span>" + name + "</span>";
     b.onclick = () => travelTo(i);
     $("places").append(b);
   });

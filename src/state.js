@@ -10,7 +10,6 @@ let mode = "menu",
   sound = true,
   music = false,
   acc = 0,
-  frame = 0,
   last = 0;
 const paints = [
     0xe7f0ff, 0xb7ff0c, 0xff3d16, 0xbe66ff, 0x129fff, 0x272a3b, 0xffb620, 0x10e4b7, 0xff6815,

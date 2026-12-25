@@ -30,10 +30,8 @@ function program(v, f) {
   let loc = {},
     l = (n) => loc[n] ?? (loc[n] = gl.getUniformLocation(p, n));
   return {
-    p,
     use() {
       gl.useProgram(p);
-      return this;
     },
     m: (n, v) => gl.uniformMatrix4fv(l(n), false, v),
     v: (n, v) => gl.uniform3fv(l(n), v),
@@ -43,10 +41,8 @@ function program(v, f) {
       gl.bindTexture(k, t);
       gl.uniform1i(l(n), i);
     },
-    cam(c) {
+    viewRays(c) {
       this.use();
-      this.m("vp", c.vp);
-      this.v("eye", c.eye);
       this.v("forward", c.f);
       this.v("right", c.r);
       this.v("top", c.u);

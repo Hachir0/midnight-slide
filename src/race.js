@@ -322,7 +322,7 @@ function raceFields() {
   ];
 }
 function receiveSession(a) {
-  const [mapId, style, id, phase, index, ms, result, stamp, echo] = a.slice(15);
+  const [mapId, , id, phase, index, ms, result, stamp, echo] = a.slice(15);
   let now = performance.now();
   if (echo > 0 && echo <= now && now - echo < 1600) halfDelay = mix(halfDelay, (now - echo) * 0.5, 0.25);
   peerClockAt = now;

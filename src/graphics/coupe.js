@@ -76,7 +76,7 @@ function buildCar(type, wing, rim, stripe) {
   for (let s of [-1, 1]) {
     let rows = zs.map((z) => slice(z, s)),
       ns = rows.map((row, i) =>
-        row.map((p, j) =>
+        row.map((_, j) =>
           unit(
             cross(
               sub(rows[min(i + 1, rows.length - 1)][j], rows[max(0, i - 1)][j]),
@@ -158,12 +158,12 @@ function buildCar(type, wing, rim, stripe) {
     box(s * 1.088, 1.092, -0.682, 0.239, 0.116, 0.147, black, 8, ry(s * 0.26));
     box(s * 1.096, 1.103, -0.691, 0.245, 0.09, 0.135, white, 4, ry(s * 0.26));
     box(s * 1.1, 1.082, -0.61, 0.192, 0.075, 0.014, chrome, 6, ry(s * 0.26));
-    if (!type)
-      for (let z of [-1.6]) {
-        box(s * 0.41, 0.942, z, 0.38, 0.023, 0.47, carbon, 7, rx(-0.09));
-        for (let j = 0; j < 5; j++)
-          box(s * 0.41, 0.955 + j * 0.006, z - 0.15 + j * 0.075, 0.35, 0.024, 0.028, black, 8);
-      }
+    if (!type) {
+      const z = -1.6;
+      box(s * 0.41, 0.942, z, 0.38, 0.023, 0.47, carbon, 7, rx(-0.09));
+      for (let j = 0; j < 5; j++)
+        box(s * 0.41, 0.955 + j * 0.006, z - 0.15 + j * 0.075, 0.35, 0.024, 0.028, black, 8);
+    }
   }
   box(0, 0.277, 0, 1.65, 0.365, 4.52, black, 7);
   if (jdm[type]) japaneseBody(type, shape, wing);

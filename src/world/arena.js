@@ -26,6 +26,17 @@ let signs = {},
 function glowing(x, y, z, c, size, a = 1) {
   lightList.push([x, y, z, ...co(c), size, a]);
 }
+function roadMarker(c) {
+  return (x, z, a, b, w, col, dash = []) => {
+    c.strokeStyle = col;
+    c.lineWidth = w;
+    c.setLineDash(dash);
+    c.beginPath();
+    c.moveTo(x, z);
+    c.lineTo(a, b);
+    c.stroke();
+  };
+}
 function textures() {
   let c = sheet(2048),
     rect = (x, y, w, h, col) => {
@@ -102,15 +113,7 @@ function textures() {
   c.fillRect(0, 0, 4096, 4096);
   c.translate(2048, 2048);
   c.scale(4096 / 216, 4096 / 266);
-  function line(x, z, a, b, w, col, dash = []) {
-    c.strokeStyle = col;
-    c.lineWidth = w;
-    c.setLineDash(dash);
-    c.beginPath();
-    c.moveTo(x, z);
-    c.lineTo(a, b);
-    c.stroke();
-  }
+  const line = roadMarker(c);
   const yel = "#f2a83c",
     wh = "#becce0";
   for (let s of [-1, 1]) {
@@ -251,7 +254,6 @@ function cityscape() {
     }
   }
   for (let s of [-1, 1]) tube([0, 0, 0], [s * 22, -45.9, 0], 0.85, gray);
-  local = id;
   local = tr(0, 0, -410);
   for (let i of [-1, 1]) {
     let x = i * 68;

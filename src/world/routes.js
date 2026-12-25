@@ -144,9 +144,9 @@ function makeRoute(loc, i) {
     gates = [],
     length = 0;
   let n = i ? 22 : 1;
-  loc.nodes.forEach((v, j) => {
+  for (let j = 0; j < loc.nodes.length; j++) {
     for (let k = 0; k < n; k++) samples.push(curvePoint(loc.nodes, j, k / n));
-  });
+  }
   for (let j = 0; j < samples.length; j++) {
     const [x, z] = samples[j],
       [u, v] = atLoop(samples, j + 1),
@@ -194,13 +194,12 @@ function useWorld(i, remember = true) {
     islands.push(...originalCity.islands);
   } else {
     const loc = locationsData[i];
+    const addStop = (name, x, z, yaw) =>
+      spots.push([name, x - 2.7 * cos(yaw), z - 2.7 * sin(yaw), yaw]);
     loc.names.forEach((name, j) => {
-      let [x, z, yaw] = routes[i].gates[floor((j * loc.nodes.length) / loc.names.length)];
-      spots.push([name, x - 2.7 * cos(yaw), z - 2.7 * sin(yaw), yaw, j ? loc.road : "Старт гонки"]);
+      addStop(name, ...routes[i].gates[floor((j * loc.nodes.length) / loc.names.length)]);
     });
-    for (const [name, x, z, yaw, desc] of streetPlans[i].stops) {
-      spots.push([name, x - 2.7 * cos(yaw), z - 2.7 * sin(yaw), yaw, desc]);
-    }
+    for (const stop of streetPlans[i].stops) addStop(...stop);
     const saved = seed;
     seed = 1209 + worldId * 71;
     landscape = makeLandscape();

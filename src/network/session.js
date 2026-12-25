@@ -20,10 +20,8 @@ let latest = null,
   peerSmokeAt = 0;
 const relay = /^\/game\/[a-f0-9]{40}\/$/.test(location.pathname) && location.protocol === "http:";
 let stream = null,
-  linkTime = 0,
   pending = 0,
   remoteSeq = -1,
-  connectedSince = 0,
   lastPeerState = 0;
 function openSheet(id) {
   if (dialog) return;
@@ -89,7 +87,6 @@ function networkReady() {
   heardEvent = 0;
   hornUntil = 0;
   lastDistant = -1000;
-  connectedSince = performance.now();
   flow = "";
   connectionUI();
   note("Вы в одной комнате. Оба нажмите «Выехать». Для дуэли нажмите G во время езды.");

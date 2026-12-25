@@ -306,14 +306,14 @@ function japaneseNose(type, shape) {
     }
   }
   for (const s of [-1, 1]) {
-    const front = ([x, h, z]) => [s * x, h, z];
-    const inner = sky || sedan ? 0.383 : fd ? 0.48 : gt ? 0.42 : 0.324;
     if (sky || sedan) {
       box(s * 0.629, y, -2.382, 0.484, 0.171, 0.037, black, 7);
       box(s * 0.619, y, -2.409, 0.438, 0.116, 0.028, 0xaecae1, 6);
       for (let j = 0; j < 2; j++) box(s * (0.483 + j * 0.154), y, -2.426, 0.125, 0.082, 0.014, icy, 1);
       box(s * 0.809, y, -2.426, 0.039, 0.096, 0.014, sedan ? 0xffab29 : icy, 1);
     } else {
+      const front = ([x, h, z]) => [s * x, h, z];
+      const inner = fd ? 0.48 : gt ? 0.42 : 0.324;
       const tip = gt ? -1.85 : fd ? -2.014 : -2.119;
       const a = front([inner, y - 0.036, -2.401]),
         b = front([w - 0.026, y + 0.031, -2.4]);

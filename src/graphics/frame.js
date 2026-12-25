@@ -79,7 +79,9 @@ let puff = 0,
 function addMark(a, b) {
   let w = mul(unit(cross(sub(b, a), up)), 0.124),
     points = [add(a, w), sub(a, w), sub(b, w), add(b, w)];
-  skids.push(points);
+  // The road uses the full GPU buffer. The minimap only draws recent dots.
+  skids.push(points[0]);
+  if (skids.length > 86) skids.shift();
   if (!skidBuffer) {
     skidBuffer = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, skidBuffer);
@@ -102,7 +104,6 @@ function effects(dt) {
     if (!skidPrev || hypot(...sub(skidPrev[0], u[0])) > 0.23) {
       if (!skids.length) markCount = markIndex = 0;
       if (skidPrev) for (let i = 0; i < 2; i++) addMark(skidPrev[i], u[i]);
-      if (skids.length > 1650) skids.splice(0, 100);
       skidPrev = u;
     }
     if (puff > 1 / 55) {
@@ -144,10 +145,12 @@ function worldPass(cam, b, mirror) {
   bind(b);
   gl.clear(gl.DEPTH_BUFFER_BIT);
   drawSky(cam);
-  setWorld(cam, co(paints[paintIndex]));
+  if (!worldId || mirror) setWorld(cam, co(paints[paintIndex]));
   if (!worldId) draw(city);
   if (!mirror) {
-    floorShader.cam(cam);
+    floorShader.viewRays(cam);
+    floorShader.m("vp", cam.vp);
+    floorShader.v("eye", cam.eye);
     floorShader.f("climate", worldId);
     floorShader.tex("mirrorMap", 0, reflectRT.t);
     floorShader.tex("noiseMap", 1, noise);
@@ -179,7 +182,7 @@ function worldPass(cam, b, mirror) {
   }
   if (worldId) drawLandscape(cam);
   else {
-    blocksPass(cam);
+    blocksPass();
     draw(track);
   }
   drawGates();
@@ -206,12 +209,10 @@ function render() {
     rideDist = camMode == 1 ? 10 : camMode == 2 ? -0.72 : 6.96;
   let height = camMode == 1 ? 4.7 : camMode == 2 ? 1.241 : 2.61;
   let dist = rideDist + min(1, p.speed * 0.028) * (camMode == 2 ? 0 : 1);
+  const lift = lookPitch;
   if (camMode !== 2) {
     height += p.pan * 1.35;
     dist += p.pan * 1.02;
-  }
-  const lift = lookPitch;
-  if (camMode !== 2) {
     height = max(0.64, height * viewZoom + dist * viewZoom * tan(lift));
     dist *= viewZoom;
   }
@@ -222,8 +223,6 @@ function render() {
     for (let [a, b, r] of islands)
       if (r > 1) raising = max(raising, 2.4 * clamp((r + 5.6 - hypot(a - x, b - z)) * 0.22));
     raising = max(raising, 2.8 * clamp(max(abs(x) - 525, abs(z) - 525) * 0.21));
-  }
-  if (camMode !== 2 && menu < 1) {
     for (let [x, z, w, d] of blocks) {
       let a = abs(p.x - sin(view) * dist - x) - w,
         b = abs(p.z + cos(view) * dist - z) - d;

@@ -215,10 +215,7 @@ function minimap() {
     c.arc(x, z, r + 4, -PI / 2, -PI / 2 + arcAmount * T);
     roadLine(c, 3, navAccent);
   }
-  for (let i = max(0, skids.length - 86); i < skids.length; i++) {
-    const [x, , z] = skids[i][0];
-    disk(c, x, z, 0.96, "#e4faff50");
-  }
+  for (const [x, , z] of skids) disk(c, x, z, 0.96, "#e4faff50");
   c.restore();
   let grad = c.createRadialGradient(0, 0, 145, 0, 0, 268);
   grad.addColorStop(0, "#02092100");

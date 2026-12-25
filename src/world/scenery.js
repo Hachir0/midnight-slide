@@ -230,11 +230,12 @@ function makeLandscape() {
     if (nearTown(x, z, 10)) return;
     const col = snow ? 0x864531 : sea ? 0xffffef : 0xe79860;
     box(x, 2.4, z, 11, 4.8, 8, col);
+    if (!snow) box(x, 4.9, z, 11.55, 0.46, 8.5, sea ? 0xe0f3f6 : 0x7d3623);
     for (let s of [-1, 1]) {
       if (snow) {
         box(x, 5.97, z + s * 2.33, 12.6, 0.47, 5.44, white, 0, rx(s * 0.48));
         tri([x + s * 5.5, 4.8, z - 4], [x + s * 5.5, 4.8, z + 4], [x + s * 5.5, 7, z], col);
-      } else box(x, 4.9, z, 11.55, 0.46, 8.5, sea ? 0xe0f3f6 : 0x7d3623);
+      }
       for (let j = -1; j < 2; j++) {
         box(x + j * 3.5, 2.46, z + s * 4.05, 2.3, 1.97, 0.1, snow ? 0xffb84f : 0x175268, 1);
         box(x + j * 3.5, 2.46, z + s * 4.12, 0.1, 2.05, 0.08, 0x36393b);
@@ -423,7 +424,7 @@ function drawLandscape(cam) {
 function snowfall(cam, height) {
   if (worldId !== 1) return;
   let flakes = [],
-    [x, y, z] = cam.eye;
+    [x, , z] = cam.eye;
   for (let i = 0; i < 720; i++) {
     const mod = (a, m) => a - m * floor(a / m);
     let a = mod(i * 191.277 + time * 0.76 - x, 44) - 22,

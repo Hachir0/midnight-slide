@@ -78,7 +78,6 @@ function refreshMenu() {
   txt("mapTitle", loc.name);
   txt("worldCaption", "BAY 09 / " + loc.name);
   txt("climate", loc.climate + " · Свободный дрифт");
-  txt("goPair", relay && !stream ? "Войти в комнату" : "Выехать");
   $("carStats").innerHTML = "<span>" + v.type + "</span><span><b>" + sp.speed + "</b> км/ч</span>";
   parts.forEach(([, list], j) => txt("part" + j, list[setup[modelId][j]]));
   $("menu").classList.toggle("day", worldId !== 0);
@@ -99,7 +98,6 @@ function showGarage(open) {
   refreshMenu();
 }
 function openLocations() {
-  hideMap();
   openSheet("locations");
   let guest = netUp && netRole === 1;
   $("destinations").replaceChildren();

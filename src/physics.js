@@ -9,7 +9,6 @@ let car,
   record = 0,
   chainTime,
   multi,
-  runBest,
   smoke,
   skids,
   skidPrev,
@@ -20,7 +19,6 @@ let car,
   kick = 0,
   transition = 0,
   side = 0,
-  pop = 0,
   flash = 0,
   toast = "",
   toastTime = 0;
@@ -83,7 +81,6 @@ function reset() {
     rear: 0,
     rpm: 1200,
     gear: 1,
-    hand: false,
     scrub: 0,
     deep: false,
     rotation: 0,
@@ -100,7 +97,7 @@ function reset() {
       for (let i = -2; i <= 2; i++) cones.push({ x: s * 68, z: i * 29 + 6, a: 0, vx: 0, vz: 0 });
     }
   camYaw = 0;
-  combo = total = runBest = chainTime = kick = side = transition = pop = flash = toastTime = 0;
+  combo = total = chainTime = kick = side = transition = flash = toastTime = 0;
   multi = 1;
   smoke = [];
   skids = [];
@@ -115,7 +112,6 @@ function bank(wall = false) {
   if (combo >= 1) {
     let points = floor(combo);
     total += points;
-    runBest = max(points, runBest);
     if (points > best) {
       best = points;
       storeSetting("chain", best);
@@ -195,7 +191,7 @@ function step(dt) {
   let p = car,
     go = !!(keys.KeyW || keys.ArrowUp),
     stop = !!(keys.KeyS || keys.ArrowDown),
-    e = !!keys.Space,
+    handbrake = !!keys.Space,
     input = Number(!!(keys.KeyD || keys.ArrowRight)) - Number(!!(keys.KeyA || keys.ArrowLeft));
   let steer = (p.steer = damp(p.steer, input, input * p.steer < 0 ? 15 : input ? 8.2 : 10, dt));
   let fx = sin(p.yaw),
@@ -215,14 +211,14 @@ function step(dt) {
   let braking = (stop && u > 0.65) || (go && u < -0.65 && speed < 7 && spinning < 0.1);
   let gas = braking ? 0 : go ? 1 : stop ? -1 : 0;
   p.gas = damp(p.gas, gas, gas ? 11 : 15, dt);
-  p.brake = braking || e ? 1 : 0;
+  p.brake = braking || handbrake ? 1 : 0;
   let accel = max(p.gas, 0),
     lock = abs(steer),
     rolling = clamp((speed - 1) / 5);
   let counter = clamp(steer * Math.sign(l)) * clamp(abs(l) * 0.45);
   let demand = clamp((lock - 0.29) * 2) * clamp((speed - 4) / 6);
   let spin = clamp((abs(l - 1.42 * p.r) - 1.4) / 4);
-  let slide = clamp(max(e ? rolling : 0, accel * max(demand, spin), spin * 0.55));
+  let slide = clamp(max(handbrake ? rolling : 0, accel * max(demand, spin), spin * 0.55));
   p.drift = damp(p.drift, slide, slide > p.drift ? 7.4 : 3.9, dt);
   // Local contact velocity at each axle, projected onto the tire normals.
   let front =
@@ -236,7 +232,7 @@ function step(dt) {
     rSlip = atan2(-backV, max(3.1, abs(u)));
   let loose = clamp((slip - 0.98) / 0.81) * clamp((abs(p.r) - 0.72) / 1.03);
   let gripF = 9.4 - 3.45 * clamp((abs(fSlip) - 0.21) / 0.85),
-    gripR = e
+    gripR = handbrake
       ? 1.05
       : 9.25 - 6.78 * p.drift + counter * 2.35 + (1 - lock) * (assist ? 3.78 : 2.64) * p.drift;
   let fast = clamp((speed - 16) / 20);
@@ -245,7 +241,7 @@ function step(dt) {
   gripR *= tire * contact.rear;
   // Acceleration on loose dust breaks the rear tires free earlier.
   if (worldId === 3) gripR *= 1 - 0.08 * accel * rolling;
-  if (!e)
+  if (!handbrake)
     gripR +=
       p.drift * (fast * (raceGrip ? 4.6 : 1.75) + (setup[modelId][1] - 1) * 1.6 + (raceGrip ? 1.7 : 0));
   let F = gripF * Math.tanh(fSlip * 6.4),
@@ -255,16 +251,16 @@ function step(dt) {
       ? accel * (spec.accel + p.drift * 1.4) * contact.drive
       : p.gas * max(0, 7.5 + min(0, u) * 0.73) * contact.drive;
   if (braking) drive = -Math.sign(u) * min(abs(u) / dt, (21 + fast * 6) * brakingGrip);
-  if (e) drive = -Math.sign(u) * min(abs(u) / dt, 4.2 * contact.rear);
+  if (handbrake) drive = -Math.sign(u) * min(abs(u) / dt, 4.2 * contact.rear);
   const vmax = spec.speed / 3.6;
   let resist =
     ((spec.accel - 0.018 * vmax) * speed) / (vmax * vmax) +
-    (gas && !braking ? 0.018 : 0.064) +
+    (gas ? 0.018 : 0.064) +
     contact.drag * (1 + speed * 0.018) +
     p.drift * 0.027;
   let ax = drive * (1 - 0.63 * loose * clamp((speed - 4) / 6)) - F * sin(front),
     ay = (F * cos(front) + R) * (1 - 0.42 * loose);
-  if (!gas && !e && !braking) ax -= clamp(u * 3, -1.7, 1.7);
+  if (!gas && !handbrake && !braking) ax -= clamp(u * 3, -1.7, 1.7);
   p.vx += (fx * ax + rx * ay - p.vx * resist) * dt;
   p.vz += (fz * ax + rz * ay - p.vz * resist) * dt;
   // Free yaw integrates the moment from the axles, with rear traction lost under load.
@@ -272,11 +268,11 @@ function step(dt) {
   let drag = 1.02 + 0.56 * assist + counter * 1.9;
   let gripTurn = (steer * u) / (4.7 + abs(u) * 0.32);
   let weight = max(spinning, clamp((speed + abs(p.r) * 1.2 - 1.6) / 4.5));
-  let powerOversteer = steer * p.drift * (e ? 3.9 * rolling : accel * (1.15 + loose * 2.8));
-  if (!e) powerOversteer *= 1 - fast * 0.72;
+  let powerOversteer = steer * p.drift * (handbrake ? 3.9 * rolling : accel * (1.15 + loose * 2.8));
+  if (!handbrake) powerOversteer *= 1 - fast * 0.72;
   let damping = drag * (1 - 0.62 * loose * p.drift);
   let angular = torque * (1 - 0.97 * loose) + powerOversteer - p.r * damping;
-  let burnout = e ? 0 : spinning * clamp(1.7 - speed * 0.137) * accel * lock;
+  let burnout = handbrake ? 0 : spinning * clamp(1.7 - speed * 0.137) * accel * lock;
   angular = mix(angular, steer * 4.85 - p.r * 1.08, burnout);
   if (burnout > 0.02) {
     // Limit outward creep once the tires have settled into a tight donut.
@@ -290,7 +286,6 @@ function step(dt) {
   p.r += dt * mix((gripTurn - p.r) * 10, angular, weight);
   p.r = clamp(p.r, -6.8, 6.8);
   p.yaw += p.r * dt;
-  p.hand = e;
 
   p.x += p.vx * dt;
   p.z += p.vz * dt;
@@ -333,12 +328,12 @@ function step(dt) {
   p.roll = damp(p.roll, clamp(ay * 0.0055, -0.076, 0.076), 8, dt);
   p.pitch = damp(p.pitch, clamp(ax * 0.0035, -0.055, 0.046), 9, dt);
   p.spin -= (dt * (u * cos(front) + (l + 1.23 * p.r) * sin(front))) / hub;
-  p.rear -= e ? 0 : dt * (max(-9, u) / hub + p.drift * accel * 60);
+  if (!handbrake) p.rear -= dt * (max(-9, u) / hub + p.drift * accel * 60);
   let rate = abs(p.r),
     angle = abs(p.beta),
     wheelSpeed = abs(lateral - 1.42 * p.r);
   p.scrub =
-    clamp((wheelSpeed - 1) * 0.19 + (p.hand ? 0.64 : 0) + p.drift * accel * 0.27) *
+    clamp((wheelSpeed - 1) * 0.19 + (handbrake ? 0.64 : 0) + p.drift * accel * 0.27) *
     clamp((p.speed + rate * 1.6 - 1.5) / 4);
   let backing = p.u < -0.5 && !go && rate < 1.6;
   let gear = backing ? -1 : 1 + floor(max(0, (p.speed * 3.6 - 56) / 41) + 0.74);
@@ -389,7 +384,7 @@ function step(dt) {
     if (chainTime <= 0) bank();
   }
   p.scoring = drifting;
-  wallTimer = go && p.speed < 2 && abs(u) < 2 && !e ? wallTimer + dt : 0;
+  wallTimer = go && p.speed < 2 && abs(u) < 2 && !handbrake ? wallTimer + dt : 0;
   if (wallTimer > 1.4) info("Задний ход — S    ·    На старт — R", 0.5);
   kick = damp(kick, 0, 6, dt);
   flash = max(0, flash - dt);

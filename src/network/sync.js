@@ -134,7 +134,6 @@ function updatePeer(dt, now) {
       if (peerSkid && hypot(...sub(peerSkid[0], u[0])) < 4)
         for (let i = 0; i < 2; i++) addMark(peerSkid[i], u[i]);
       peerSkid = u;
-      if (skids.length > 1650) skids.splice(0, 100);
     }
     if (now - peerSmokeAt > 24) {
       peerSmokeAt = now;

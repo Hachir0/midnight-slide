@@ -177,7 +177,8 @@ function draw(mesh, m = id) {
 let pointsBuffer = gl.createBuffer();
 function points(cam, arr, glowing, height) {
   if (!arr.length) return;
-  fx.cam(cam);
+  fx.use();
+  fx.m("vp", cam.vp);
   fx.tex("cloud", 0, cloud);
   fx.f("glow", glowing ? 1 : 0);
   let data = new Float32Array(arr.length * 9);
@@ -196,7 +197,9 @@ function points(cam, arr, glowing, height) {
   gl.disable(gl.BLEND);
 }
 function setWorld(cam, carPaint) {
-  world.cam(cam);
+  world.use();
+  world.m("vp", cam.vp);
+  world.v("eye", cam.eye);
   world.f("climate", worldId);
   world.v("paint", carPaint);
   world.tex("atlas", 0, atlas);
@@ -204,7 +207,7 @@ function setWorld(cam, carPaint) {
   world.tex("env", 1, env || null, gl.TEXTURE_CUBE_MAP);
 }
 function drawSky(cam) {
-  sky.cam(cam);
+  sky.viewRays(cam);
   sky.f("climate", worldId);
   sky.tex("noiseMap", 0, noise);
   full();
@@ -255,7 +258,7 @@ function makeEnv() {
     drawSky(cam);
     setWorld(cam, zero);
     draw(city);
-    blocksPass(cam);
+    blocksPass();
     draw(track);
   }
   gl.bindTexture(k, t);

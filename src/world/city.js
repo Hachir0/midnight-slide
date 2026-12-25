@@ -11,30 +11,21 @@ let landmarks,
   streetsVisible = [];
 const limit = 531,
   spots = [
-    ["Синдзюку", -4, 350, 0, "Торговый проспект"],
-    ["Дрифт-парк", 0, 45, 0, "Открытая площадка"],
-    ["Колесо обозрения", -128, -139, -1.23, "Парк на западе"],
-    ["Эстакада", -356, -256, PI / 2, "Длинная прямая"],
-    ["Порт", 304, 192, PI / 2, "Контейнерная площадка"],
-    ["Набережная", -512, 395, 0, "Кольцевая дорога"],
-    ["Технопарк", 384, -335, PI, "Северный квартал"],
+    ["Синдзюку", -4, 350, 0],
+    ["Дрифт-парк", 0, 45, 0],
+    ["Колесо обозрения", -128, -139, -1.23],
+    ["Эстакада", -356, -256, PI / 2],
+    ["Порт", 304, 192, PI / 2],
+    ["Набережная", -512, 395, 0],
+    ["Технопарк", 384, -335, PI],
   ];
 function asphalt() {
-  let c = sheet(2048),
-    ctx = c;
+  const c = sheet(2048);
   c.fillStyle = "#000";
   c.fillRect(0, 0, 2048, 2048);
   c.scale(16, 16);
   c.translate(64, 64);
-  function line(x, z, a, b, w, col, dash = []) {
-    c.strokeStyle = col;
-    c.lineWidth = w;
-    c.setLineDash(dash);
-    c.beginPath();
-    c.moveTo(x, z);
-    c.lineTo(a, b);
-    c.stroke();
-  }
+  const line = roadMarker(c);
   for (let i = 0; i < 4; i++) {
     let wh = "#e7e7ed",
       amber = "#ffb03d";
@@ -136,7 +127,6 @@ function streetTower(x, z, w, h, d, c) {
   let i = floor(rnd(0, 8)),
     u = (i % 4) * 0.25 + 0.002,
     v = floor(i / 4) * 0.25 + 0.002;
-  let top = h;
   for (let s of [-1, 1]) {
     let a = x + (w * s) / 2,
       b = z + (d * s) / 2;
@@ -354,7 +344,7 @@ function town() {
   civic = makeMesh();
   clearArcs();
 }
-function blocksPass(cam) {
+function blocksPass() {
   draw(landmarks);
   world.f("facade", 1);
   draw(civic);

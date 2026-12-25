@@ -27,7 +27,6 @@ function animate(now) {
     if (mode === "play") effects(dt);
     audio();
     render();
-    frame++;
   } else {
     if (now - txAt > (race ? 65 : 460)) {
       sendState();

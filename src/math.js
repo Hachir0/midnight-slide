@@ -6,8 +6,6 @@ const {
     cos,
     tan,
     atan2,
-    asin,
-    acos,
     abs,
     max,
     min,

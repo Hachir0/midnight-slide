@@ -11,7 +11,7 @@ void main(){
   ray = `
 in vec2 uv;
 out vec4 outColor;
-uniform vec3 eye,forward,right,top,lens;
+uniform vec3 forward,right,top,lens;
 uniform float climate;
 vec3 viewDir(vec2 st){
   return normalize(forward+right*((st.x*2.-1.-lens.z)*lens.x)+top*((st.y*2.-1.)*lens.y));
@@ -186,8 +186,7 @@ void main(){
   ray +
     `
 uniform sampler2D mirrorMap,noiseMap,road,street,canyonMap;
-uniform vec3 buddy;
-uniform vec3 car,axis;
+uniform vec3 eye,buddy,car,axis;
 uniform float brake,onTrack;
 in vec2 lane;
 
@@ -338,7 +337,6 @@ layout(location=0)in vec3 p;
 layout(location=1)in vec3 col;
 layout(location=2)in vec3 info;
 uniform mat4 vp;
-uniform vec3 right,top;
 out vec3 color;
 out float opacity;
 void main(){

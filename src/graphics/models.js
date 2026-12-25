@@ -50,7 +50,7 @@ function touringBody(type, shape) {
       for (let n = 0; n < 4; n++) {
         let l = n / 4,
           r = l + 0.25;
-        quad(p(a, l), p(a, r), p(b, r), p(b, l), white, (j < 3 || j > 5) && n < 4 ? 5 : 4);
+        quad(p(a, l), p(a, r), p(b, r), p(b, l), white, j < 3 || j > 5 ? 5 : 4);
       }
       quad(base(a), p(a), p(b), base(b), white, j === 7 ? 4 : 5);
       tube(p(a), p(b), 0.028, white, 4, 7);
@@ -70,14 +70,11 @@ function touringBody(type, shape) {
       tube(axleLine(z, 0.279), axleLine(z + 0.018, 0.79), 0.007, black, 7, 5);
       tube(axleLine(z + 0.018, 0.79), base([z + 0.04]), 0.007, black, 7, 5);
     }
-    for (let z of [0.564]) {
-      box(s * (shape(z, 2) + 0.004), shape(z, 1) - 0.181, z, 0.024, 0.038, 0.181, chrome, 8);
-    }
-    {
-      box(s * 0.969, 0.618, -0.885, 0.045, 0.244, 0.14, carbon, 7, rz(0.07));
-      for (let k = 0; k < 3; k++)
-        box(s * 0.996, 0.552 + k * 0.064, -0.878, 0.012, 0.014, 0.187, chrome, 6);
-    }
+    const z = 0.564;
+    box(s * (shape(z, 2) + 0.004), shape(z, 1) - 0.181, z, 0.024, 0.038, 0.181, chrome, 8);
+    box(s * 0.969, 0.618, -0.885, 0.045, 0.244, 0.14, carbon, 7, rz(0.07));
+    for (let k = 0; k < 3; k++)
+      box(s * 0.996, 0.552 + k * 0.064, -0.878, 0.012, 0.014, 0.187, chrome, 6);
     // A sill, the lower door crease and the shoulder above the rear wheel.
     const lower = (z, h) => [s * (shape(z, 2) - 0.005), h, z];
 
