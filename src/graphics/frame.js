@@ -41,6 +41,8 @@ const localPose = makePose(),
   leftWheel = ry(PI),
   poseA = tr(),
   poseB = tr(),
+  poseC = tr(),
+  camberMat = tr(),
   tailHeights = [0.79, 0.815, 0, 0, 0.76];
 let skidBuffer, skidMesh;
 // tr(x,y,z) * ry(yaw) * rx(pitch), written into an existing affine matrix.
@@ -88,15 +90,33 @@ function vehiclePose(p, pose) {
   mat(rx(p.pitch), poseA, poseB);
   mat(pivotUp, poseB, poseA);
   mat(base, poseA, body);
-  const family = p === car ? modelId : floor((p.style || 0) / 27),
+  const settings = p === car ? stance[modelId] : null,
+    tilt = -(settings?.camber || 0) * D,
+    st = sin(tilt), ct = cos(tilt),
+    // The inner edge of the tread is 128 mm from the wheel centre.
+    wheelY = hub + 0.128 * st + 0.36 * (ct - 1),
+    family = p === car ? modelId : floor((p.style || 0) / 27),
     track = jdm[family]?.track || 0,
     tailHeight = jdm[family]?.lights ?? tailHeights[family];
+  if (settings) body[13] += settings.rideHeight / 1000;
   aimLights(p, pose);
   let wheel = 0, light = 0;
   for (let s = -1; s <= 1; s += 2) {
+    if (tilt) {
+      camberMat[0] = camberMat[5] = ct;
+      camberMat[1] = s * st;
+      camberMat[4] = -camberMat[1];
+    }
     for (const z of axles) {
       const x = s * ((z < 0 ? 0.884 : 0.905) + track);
-      placeModel(x, hub, z, z < 0 ? -p.turn : 0, z < 0 ? p.spin : p.rear, poseA);
+      const steer = z < 0 ? -p.turn : 0, spin = z < 0 ? p.spin : p.rear;
+      if (tilt) {
+        // Camber belongs between steering and spin so the hub axis cannot wobble.
+        placeModel(x, wheelY, z, steer, 0, poseA);
+        mat(poseA, camberMat, poseB);
+        placeModel(0, 0, 0, 0, spin, poseC);
+        mat(poseB, poseC, poseA);
+      } else placeModel(x, hub, z, steer, spin, poseA);
       mat(base, poseA, s < 0 ? poseB : wheels[wheel]);
       if (s < 0) mat(poseB, leftWheel, wheels[wheel]);
       wheel++;
@@ -360,6 +380,8 @@ function render() {
     2 * Math.atan((land ? 0.691 : 0.519) / ar),
     menu,
   );
+  // Frame the wheels above the tuning controls on portrait displays.
+  if (tuning && !land) dir[1] = -tan(pitch + Math.atan(0.37 * tan(fovy / 2)));
   const cam = camera(eye, dir, up, fovy, ar, shift, worldId !== 0);
   peerMarker(cam);
   if (!worldId) visibleStreets(cam);

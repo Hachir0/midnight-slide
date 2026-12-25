@@ -942,23 +942,42 @@ summary {
   letter-spacing: 0.7px;
 }
 #carStats,
+.stanceRow,
 .partRow {
   display: flex;
   align-items: center;
   border-bottom: 1px solid #ffffff20;
   gap: 11px;
   font-size: 14px;
-  padding: 12px 0;
+  padding: 8px 0;
 }
 #carStats {
   justify-content: space-between;
   color: #bdcbe2;
   font-weight: 600;
-  padding: 5px 0 19px;
+  padding: 5px 0 12px;
 }
 #carStats b {
   color: var(--acid);
   font-size: 17px;
+}
+.stanceRow {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr) 56px;
+}
+.stanceRow input {
+  margin: 0;
+  width: 100%;
+  height: 28px;
+  cursor: pointer;
+  accent-color: var(--acid);
+  touch-action: pan-y;
+}
+.stanceRow output {
+  color: var(--acid);
+  font-size: 13px;
+  font-weight: bold;
+  text-align: right;
 }
 .partRow span {
   flex: 1;
@@ -973,6 +992,7 @@ summary {
   width: 28px;
   height: 28px;
   font-size: 22px;
+  touch-action: pan-y;
 }
 #finishColors {
   margin: 21px 0;

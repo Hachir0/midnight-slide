@@ -70,3 +70,40 @@ test("smoke reuses expired particles without reordering live ones or sharing tir
   run("effects(2)");
   assert.equal(run("smokeCount"), 0);
 });
+
+test("ride height moves the body and lamp anchors, leaving wheel contact and peer pose alone", () => {
+  const run = scene();
+  run(`
+    const car = { x: 0, z: 0, yaw: 0, pitch: 0.02, roll: -0.01, turn: 0, spin: 0, rear: 0, brake: 0 };
+    const cones = [];
+    transforms();
+    const expectedY = bodyMat[13], headY = carLights[2][1], originalWheels = JSON.stringify(wheels);
+    stance[0].rideHeight = -40;
+    transforms();
+    vehiclePose({ ...car, style: 0 }, peerPose);
+  `);
+  assert.ok(run("Math.abs(bodyMat[13] - expectedY + 0.04) < 1e-9"));
+  assert.ok(run("Math.abs(carLights[2][1] - headY + 0.04) < 1e-9"));
+  assert.ok(run("peerPose.body[13] === expectedY && originalWheels === JSON.stringify(wheels)"));
+});
+
+test("camber tilts both wheels inward before steering and keeps the inner tread at ground level", () => {
+  const run = scene();
+  const ok = run(`
+    const car = { x: 0, z: 0, yaw: 0, pitch: 0, roll: 0, turn: 0.52, spin: 9, rear: 4, brake: 0 };
+    const cones = [];
+    [-10, -6, 0].every(angle => {
+      stance[0].camber = angle;
+      transforms();
+      return wheels.every((wheel, i) => {
+        const side = i < 2 ? -1 : 1, steer = i % 2 ? 0 : -car.turn;
+        const expected = mat(ry(steer), mat(rz(-side * angle * D), rx(i % 2 ? car.rear : car.spin)));
+        const oriented = side === 1 ? expected : mat(expected, ry(PI));
+        const bottom = wheel[13] - 0.128 * wheel[1] - 0.36 * hypot(wheel[5], wheel[9]);
+        return abs(bottom - (hub - 0.36)) < 1e-9 &&
+          oriented.slice(0, 12).every((v, j) => abs(wheel[j] - v) < 1e-9);
+      });
+    })
+  `);
+  assert.ok(ok);
+});
