@@ -77,7 +77,7 @@ test("smoke reuses expired particles without reordering live ones or sharing tir
     let skidPrev;
     const tires = [[1, 0, 2], [3, 0, 4]];
     emitSmoke(tires, car, 1);
-    const oldest = smoke[0], points = oldest.point;
+    const oldest = smoke[0], originalPoint = oldest.point;
     effects(1);
     tires[0][0] = 9;
     emitSmoke(tires, car, 0.5);
@@ -87,8 +87,8 @@ test("smoke reuses expired particles without reordering live ones or sharing tir
   assert.ok(run("smokeCount === 2 && smoke[0] === first && smoke[1] === second"));
   assert.ok(run("smokeData[0] === first.point && first.point[0] !== tires[0][0]"));
   run("emitSmoke(tires, car, 1)");
-  assert.ok(run("smoke.length === 4 && smoke[2] === oldest && oldest.point === points"));
-  assert.ok(run("oldest.life === 0 && points[0] === 9 && points[1] === 0.23"));
+  assert.ok(run("smoke.length === 4 && smoke[2] === oldest && oldest.point === originalPoint"));
+  assert.ok(run("oldest.life === 0 && originalPoint[0] === 9 && originalPoint[1] === 0.23"));
   run("effects(2)");
   assert.equal(run("smokeCount"), 0);
 });
