@@ -4,6 +4,7 @@
 // Manual WebRTC pairing. The alternative LAN host exposes a private stream to each player.
 let link = null,
   pc = null,
+  tabSignal = null,
   netRole = 0,
   netUp = false,
   lanOnly = false,
@@ -80,7 +81,12 @@ function showNet() {
   if (netUp)
     note("Связь установлена. Нажмите «Выехать» каждый на своём ПК. Для дуэли нажмите G во время езды.");
 }
+function stopTabSignal() {
+  tabSignal?.close();
+  tabSignal = null;
+}
 function networkReady() {
+  stopTabSignal();
   if (race || invite) endRace();
   halfDelay = peerClock = 0;
   closedRace = 0;
@@ -94,6 +100,7 @@ function networkReady() {
   if (mode === "play") info("Друг подключился");
 }
 function disconnect(msg = "") {
+  stopTabSignal();
   if (race?.duo || invite) endRace();
   netUp = false;
   flow = "";
@@ -196,10 +203,44 @@ async function gather(conn, desc) {
     throw Error(
       "Браузер не нашёл доступный сетевой адрес. Попробуйте Chrome или Edge либо комплект LAN.",
     );
+  trySameBrowser(conn);
   $("outCode").value = encode(d);
   return !lanOnly && !/typ srflx/.test(d.sdp)
     ? " Внешний адрес не найден. Если связи нет, попробуйте комплект LAN."
     : "";
+}
+// A host and guest in the same browser partition may have no working route
+// through their network adapters. Match the offer and its exact UDP ports
+// locally. Only a probe and its reply cross the channel, never the invite.
+function trySameBrowser(conn) {
+  if (!lanOnly || typeof BroadcastChannel === "undefined") return;
+  const guest = conn.localDescription.type === "answer";
+  const offer = guest ? conn.remoteDescription : conn.localDescription;
+  const fingerprint = offer.sdp.match(/^a=fingerprint:sha-256 ([\da-f:]+)/im)?.[1];
+  const hosts = [...offer.sdp.matchAll(/^a=(candidate:\S+ 1 udp \d+ )[\w.-]+\.local (\d{1,5}) typ host\b/gim)];
+  if (!hosts.length || !fingerprint) return;
+  const key = JSON.stringify([fingerprint, ...hosts.map((m) => m[2])]);
+  try {
+    const signal = new BroadcastChannel("midnight-slide/ice/" + key);
+    tabSignal = signal;
+    signal.onmessage = ({ data }) => {
+      if (pc !== conn || tabSignal !== signal || netUp) return;
+      if (!guest) {
+        if (data === "probe") signal.postMessage("ready");
+        return;
+      }
+      if (data !== "ready") return;
+      stopTabSignal();
+      for (const [, prefix, port] of hosts) {
+        const candidate = prefix + "127.0.0.1 " + port + " typ host";
+        conn.addIceCandidate({ candidate, sdpMLineIndex: 0 }).catch(() => {});
+      }
+    };
+    if (guest) signal.postMessage("probe");
+  } catch {
+    // Storage isolation can block BroadcastChannel. Normal ICE continues.
+    stopTabSignal();
+  }
 }
 function explain(e) {
   return e.name === "Error"
@@ -339,6 +380,7 @@ function initNet() {
     }
   };
   window.addEventListener("pagehide", () => {
+    stopTabSignal();
     stream?.close();
     pc?.close();
   });
