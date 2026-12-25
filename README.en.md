@@ -9,7 +9,7 @@
 
 **Midnight Slide** is an open-source drift sandbox for one or two players. Drive through a neon city, practice donuts in the drift park and chain slides along the waterfront. The game generates its meshes, textures and audio in the browser. The in-game interface is in Russian.
 
-## World Tour 3.2
+## World Tour 3.2.1
 
 Use the arrow keys or the buttons beside the car name to select one of nine stylized cars. The garage includes the Nissan Skyline GT-R R34, Silvia S15, GT-R R35, Toyota Supra A80, Mark II JZX100, Mazda RX-7 FD3S with a VeilSide Fortune-inspired body kit, Bay 09 RS, BMW M8 and Mercedes-Benz AMG GT.
 
@@ -39,7 +39,7 @@ Press **G** to race the clock. In a two-player session, the host selects the map
 
 Both players should use version 3.2 for the same driving physics. Replace the whole LAN package when upgrading.
 
-[Map and tuning screenshots](README.md#world-tour-32)
+[Map and tuning screenshots](README.md#world-tour-321)
 
 ## First drive
 
