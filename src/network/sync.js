@@ -119,9 +119,12 @@ function updatePeer(dt, now) {
   p.yaw += wrap(v.yaw + t * v.r - p.yaw) * s;
   for (let k of ["vx", "vz", "r", "turn", "brake", "pitch", "roll", "paint", "score", "scrub", "style"])
     p[k] = v[k];
-  let speed = age > 0.4 ? 0 : hypot(v.vx, v.vz);
-  p.spin -= (dt * speed) / hub;
-  p.rear -= dt * (speed / hub + v.scrub * 45);
+  if (age <= 0.4) {
+    // Project the velocity onto the car's forward axis to preserve reverse.
+    const speed = v.vx * sin(p.yaw) - v.vz * cos(p.yaw);
+    p.spin -= (dt * speed) / hub;
+    p.rear -= dt * (speed / hub + v.scrub * (speed < 0 ? -45 : 45));
+  }
   if (hypot(p.x - car.x, p.z - car.z) > 325) return;
   vehiclePose(p, peerPose);
   peerPose.paint = p.paint;
