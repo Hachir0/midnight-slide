@@ -72,6 +72,7 @@ function receive(raw) {
     return;
   }
   if (a[24] && a[1] === 1) hearSignal(a[24], a[2], a[3]);
+  const steeringLock = fleet[floor(a[16] / 27)].maxSteer * D;
   latest = {
     x: a[2],
     z: a[3],
@@ -80,7 +81,7 @@ function receive(raw) {
     vx: clamp(a[5], -105, 105),
     vz: clamp(a[6], -105, 105),
     r: clamp(a[7], -7, 7),
-    turn: clamp(a[8], -0.75, 0.75),
+    turn: clamp(a[8], -steeringLock, steeringLock),
     pitch: clamp(a[9], -0.1, 0.1),
     roll: clamp(a[10], -0.1, 0.1),
     brake: clamp(a[11]),
