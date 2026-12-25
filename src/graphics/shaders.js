@@ -225,9 +225,36 @@ void main(){
   ray +
     `
 uniform sampler2D mirrorMap,noiseMap,road,street,canyonMap;
-uniform vec3 eye,buddy,car,axis;
-uniform float brake,onTrack;
+uniform vec3 eye,car,axis,beam,buddy,buddyAxis,buddyBeam;
+uniform float onTrack;
 in vec2 lane;
+
+// Ground coordinates in metres to the right and forward from a vehicle.
+vec2 carSpace(vec2 delta,vec2 forwardAxis){
+  return vec2(dot(delta,vec2(-forwardAxis.y,forwardAxis.x)),dot(delta,forwardAxis));
+}
+vec3 roadLights(vec2 a,vec3 lamp,float brake,float reverse,float grain){
+  float distanceAhead=a.y-2.46;
+  if(distanceAhead>0. && distanceAhead<lamp.y){
+    // Two bright cores meet in a soft, broader pool further down the road.
+    float offset=abs(a.x-distanceAhead*lamp.x);
+    float edge=abs(offset-.684)/(.43+distanceAhead*.145);
+    float core=1.-smoothstep(.06,.95,edge);
+    float halo=1.-smoothstep(.2,1.95,edge);
+    float fade=smoothstep(0.,1.85,distanceAhead)*(1.-smoothstep(3.,lamp.y,distanceAhead));
+    vec3 color=vec3(.31,.36,.42)*core+vec3(.13,.24,.37)*halo;
+    return color*fade*lamp.z*(.27+.58*grain);
+  }
+  if(a.y< -1.5 && a.y> -9.){
+    float tail=length(vec2((abs(a.x)-.69)*2.45,(a.y+2.55)*1.13));
+    float spill=climate>1.5?.17:climate>.5?.5:1.;
+    vec3 tint=vec3(1.,.012,.025)*exp(-tail*1.7)*(.4+brake*.78);
+    float back=length(vec2((abs(a.x)-.49)*1.9,(a.y+3.25)*.76));
+    tint+=vec3(.53,.69,.95)*reverse*exp(-back*1.1);
+    return tint*spill*(.36+grain);
+  }
+  return vec3(0.);
+}
 
 // Fraction of a pixel covered by a stripe, including lines thinner than a pixel.
 float band(float offset,float halfWidth,float pixel){
@@ -350,21 +377,16 @@ void main(){
     vec3 light=snow?vec3(.78,.89,.98):sea?vec3(.76,.87,.96):vec3(1.,.68,.46);
     c=mix(c,light,1.-exp(-max(0.,t-40.)*.0022));
   }
-  vec2 delta=x-car.xz;
-  vec2 a=vec2(dot(delta,axis.zx*vec2(-1.,1.)),dot(delta,axis.xz));
+  vec2 a=carSpace(x-car.xz,axis.xz);
   float ao=length(a/vec2(1.42,2.77));
   c*=.22+.78*smoothstep(.58,1.23,ao);
   if(climate<.5)c+=vec3(.05,.47,.56)*exp(-pow(abs(abs(a.x)-.92),2.)*14.)*(1.-smoothstep(1.,1.99,abs(a.y)))*.32;
-  float spill=climate>1.5?.14:1.;
-  float tail=length(vec2((abs(a.x)-.69)*2.45,(a.y+2.55)*1.13));
-  c+=vec3(1.,.012,.025)*exp(-tail*1.7)*spill*(.4+brake*.55)*(.36+g);
-  float beams=1.-smoothstep(.48,1.1,abs(abs(a.x)-.69)/(1.+max(0.,a.y)*.17));
-  if(climate<.5)c+=vec3(.39,.59,.78)*beams*(1.-smoothstep(3.,20.,a.y))*smoothstep(1.8,3.8,a.y)*(.24+.54*g);
-  vec2 off=x-buddy.xz;
-  vec2 q2=vec2(dot(off,vec2(cos(buddy.y),sin(buddy.y))),dot(off,vec2(sin(buddy.y),-cos(buddy.y))));
-  c*=.25+.75*smoothstep(.55,1.22,length(q2/vec2(1.43,2.77)));
-  if(climate<.5)c+=vec3(.34,.55,.72)*(1.-smoothstep(.5,1.25,abs(abs(q2.x)-.69)/(1.+max(0.,q2.y)*.17)))*(1.-smoothstep(3.,16.,q2.y))*smoothstep(1.8,3.8,q2.y)*(.24+.54*g);
-  c+=vec3(.6,.006,.02)*spill*exp(-length(vec2((abs(q2.x)-.69)*2.1,(q2.y+2.55)))*1.8);
+  c+=roadLights(a,beam,car.y,axis.y,g);
+  if(buddyBeam.y>0.){
+    vec2 q2=carSpace(x-buddy.xz,buddyAxis.xz);
+    c*=.25+.75*smoothstep(.55,1.22,length(q2/vec2(1.43,2.77)));
+    c+=roadLights(q2,buddyBeam,buddy.y,buddyAxis.y,g);
+  }
   c+=vec3(.027,.027,.048)*smoothstep(12.,97.,t);
   outColor=vec4(c,1.);
 }

@@ -23,6 +23,9 @@ function makePose() {
     body: tr(),
     tires: [[], []],
     wheels: [tr(), tr(), tr(), tr()],
+    lampOrigin: [0, 0, 0],
+    lampAxis: [0, 0, 0],
+    beam: [0, 0, 0],
     lights: Array.from({ length: 6 }, (_, i) =>
       i % 3 === 2 ? [0, 0, 0, 0.47, 0.84, 1, 0, 0] : [0, 0, 0, 1, 0.015, 0.04, 0, 0],
     ),
@@ -56,6 +59,28 @@ function placeModel(x, y, z, yaw, pitch, out) {
   out[13] = y;
   out[14] = z;
 }
+// Reuse the body orientation and the smoothed steering angle for both cars.
+// The middle components carry brake and reverse intensity to the road shader.
+function aimLights(p, pose) {
+  const { base, body, lampOrigin, lampAxis, beam } = pose;
+  lampOrigin[0] = p.x;
+  lampOrigin[1] = p.brake;
+  lampOrigin[2] = p.z;
+  lampAxis[0] = -base[8];
+  lampAxis[2] = -base[10];
+  const speed = (p.vx || 0) * lampAxis[0] + (p.vz || 0) * lampAxis[2],
+    // Peers send motion without a gear. Avoid lighting reverse during a spin.
+    backing = p === car ? p.gear === -1 : abs(p.r || 0) < 1.6 && speed > -12,
+    reverse = backing ? clamp((-speed - 0.5) / 1.5) : 0,
+    fast = clamp((speed - 2) / 36),
+    height = body[13] + 0.65 * body[5] - 2.46 * body[9],
+    exposure = worldId === 0 ? 1 : worldId === 1 ? 0.18 : worldId === 2 ? 0.08 : 0.24;
+  lampAxis[1] = reverse;
+  // Steering moves the projected beams about the bumper. Nose dive shortens them.
+  beam[0] = clamp(p.turn * (0.63 - 0.18 * fast), -0.28, 0.28);
+  beam[1] = 19 + 20 * fast + clamp((height - 0.65) * 32, -6, 5);
+  beam[2] = exposure * (0.9 + 0.23 * fast - 0.36 * reverse);
+}
 function vehiclePose(p, pose) {
   const { base, body, wheels, lights } = pose;
   placeModel(p.x, 0, p.z, -p.yaw, 0, base);
@@ -66,6 +91,7 @@ function vehiclePose(p, pose) {
   const family = p === car ? modelId : floor((p.style || 0) / 27),
     track = jdm[family]?.track || 0,
     tailHeight = jdm[family]?.lights ?? tailHeights[family];
+  aimLights(p, pose);
   let wheel = 0, light = 0;
   for (let s = -1; s <= 1; s += 2) {
     for (const z of axles) {
@@ -78,13 +104,17 @@ function vehiclePose(p, pose) {
     for (let i = 0; i < 2; i++) {
       const tail = lights[light++];
       transformPoint(body, s * (0.49 + i * 0.268), tailHeight, 2.439, tail);
-      tail[6] = (family ? 0.84 : 1.13) + p.brake * 0.48;
-      tail[7] = (family ? 0.51 : 0.86) + p.brake * 0.45;
+      const reverse = i === 0 ? pose.lampAxis[1] : 0;
+      tail[4] = 0.015 + reverse * 0.88;
+      tail[5] = 0.04 + reverse * 0.96;
+      tail[6] = (family ? 0.84 : 1.13) + p.brake * 0.58;
+      tail[7] = (family ? 0.51 : 0.86) + p.brake * 0.65 + reverse * 0.35;
     }
     const head = lights[light++];
     transformPoint(body, s * 0.684, 0.65, -2.46, head);
-    head[6] = family ? 1.19 : 1.91;
-    head[7] = family ? 0.74 : 1.3;
+    const level = pose.beam[2] * (1 + s * pose.beam[0]);
+    head[6] = (family ? 1.19 : 1.91) * (0.72 + level * 0.32);
+    head[7] = (family ? 0.74 : 1.3) * (0.4 + level * 0.7);
   }
   carLights.push(...lights);
 }
@@ -202,10 +232,14 @@ function worldPass(cam, b, mirror) {
     floorShader.tex("road", 2, landscape ? landscape.texture : road);
     floorShader.tex("street", 3, street);
     floorShader.tex("canyonMap", 5, landscape?.wear || noise);
-    floorShader.v("buddy", otherCar ? [otherCar.x, otherCar.yaw, otherCar.z] : [3000, 0, 3000]);
-    floorShader.v("car", [car.x, 0, car.z]);
-    floorShader.v("axis", [sin(car.yaw), 0, -cos(car.yaw)]);
-    floorShader.f("brake", car.brake);
+    floorShader.v("car", localPose.lampOrigin);
+    floorShader.v("axis", localPose.lampAxis);
+    floorShader.v("beam", localPose.beam);
+    floorShader.v("buddyBeam", peerModel ? peerPose.beam : zero);
+    if (peerModel) {
+      floorShader.v("buddy", peerPose.lampOrigin);
+      floorShader.v("buddyAxis", peerPose.lampAxis);
+    }
     floorShader.f("onTrack", 0);
     full();
     if (landscape) {
