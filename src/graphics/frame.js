@@ -127,8 +127,9 @@ function vehiclePose(p, pose) {
       const reverse = i === 0 ? pose.lampAxis[1] : 0;
       tail[4] = 0.015 + reverse * 0.88;
       tail[5] = 0.04 + reverse * 0.96;
-      tail[6] = (family ? 0.84 : 1.13) + p.brake * 0.58;
-      tail[7] = (family ? 0.51 : 0.86) + p.brake * 0.65 + reverse * 0.35;
+      // A reversing inner lamp has a tighter white glow than the red brake lamps.
+      tail[6] = mix((family ? 0.84 : 1.13) + p.brake * 0.48, 0.64, reverse);
+      tail[7] = mix((family ? 0.51 : 0.86) + p.brake * 0.57, 1.08, reverse);
     }
     const head = lights[light++];
     transformPoint(body, s * 0.684, 0.65, -2.46, head);

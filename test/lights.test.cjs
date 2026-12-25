@@ -50,6 +50,7 @@ test("remote brake and reverse lamps follow the peer's own heading and clear on 
   update({ yaw: Math.PI / 2, vx: -4, brake: 1 }, 0, true);
   assert.ok(lampAxis[0] > 0.99 && lampAxis[1] === 1);
   assert.ok(lampOrigin[1] === 1 && lights[1][7] > idle && lights[0][5] > 0.9);
+  assert.ok(lights[0][6] < lights[1][6] && lights[0][7] < lights[1][7]);
   update({ vz: 4, gear: 1 });
   assert.equal(localPose.lampAxis[1], 0);
   assert.equal(localPose.lampOrigin[1], 0);
@@ -59,4 +60,22 @@ test("remote brake and reverse lamps follow the peer's own heading and clear on 
   assert.equal(lampAxis[1], 0);
   update({ yaw: Math.PI / 2, vx: 4 }, 0, true);
   assert.ok(lampAxis[1] === 0 && lights[0][5] < 0.1 && lights[1][7] === idle);
+});
+
+test("a reversing peer loses the white lights when a new packet reports a spin", () => {
+  const ctx = vm.createContext({
+    car: { x: 0, z: 0 }, netUp: true, relay: false, mode: "play", txAt: 0, rxAt: 0,
+    otherCar: null, peerModel: null, peerSkid: null, vehicleMesh() {},
+    latest: { x: 0, z: 1, vx: 0, vz: 5, r: 0, yaw: 0, style: 0,
+      pitch: 0, roll: 0, brake: 0, turn: 0, scrub: 0 },
+  });
+  for (const name of ["math", "fleet", "graphics/coupe", "graphics/japan", "graphics/frame", "network/sync"]) {
+    const filename = path.join(__dirname, "..", "src", name + ".js");
+    vm.runInContext(fs.readFileSync(filename, "utf8"), ctx, { filename });
+  }
+  ctx.updatePeer(1 / 60, 1);
+  assert.equal(ctx.peerModel.lampAxis[1], 1);
+  ctx.latest.r = 3;
+  ctx.updatePeer(1 / 60, 2);
+  assert.equal(ctx.peerModel.lampAxis[1], 0);
 });

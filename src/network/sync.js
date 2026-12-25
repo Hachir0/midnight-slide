@@ -116,7 +116,7 @@ function updatePeer(dt, now) {
   p.x = mix(p.x, v.x + t * v.vx, s);
   p.z = mix(p.z, v.z + t * v.vz, s);
   p.yaw += wrap(v.yaw + t * v.r - p.yaw) * s;
-  for (let k of ["vx", "vz", "turn", "brake", "pitch", "roll", "paint", "score", "scrub", "style"])
+  for (let k of ["vx", "vz", "r", "turn", "brake", "pitch", "roll", "paint", "score", "scrub", "style"])
     p[k] = v[k];
   let speed = age > 0.4 ? 0 : hypot(v.vx, v.vz);
   p.spin -= (dt * speed) / hub;
