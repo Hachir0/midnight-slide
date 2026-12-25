@@ -57,12 +57,24 @@ function changeCar(by) {
   refreshMenu();
   settings();
 }
+// The first column is the saved setup slot, independent of the display order.
 const parts = [
-  ["Мощность", ["Сток", "Stage 1", "Stage 2"]],
-  ["Шины", ["Дрифт", "Спорт", "Слики"]],
-  ["Антикрыло", ["Нет", "Лип", "GT"]],
-  ["Диски", ["Хром", "Графит", "Бронза"]],
-  ["Полосы", ["Нет", "Чёрные", "Белые"]],
+  [0, "Мощность", ["Сток", "Stage 1", "Stage 2"]],
+  [1, "Шины", ["Дрифт", "Спорт", "Слики"]],
+  [5, "Задний дифф.", ["Свободный", "LSD", "100%"]],
+  [2, "Антикрыло", ["Нет", "Лип", "GT"]],
+  [3, "Диски", ["Хром", "Графит", "Бронза"]],
+  [4, "Полосы", ["Нет", "Чёрные", "Белые"]],
+];
+const tyreHints = [
+  "Легче сорвать заднюю ось в занос",
+  "Баланс сцепления и скольжения",
+  "Быстрее разгон и торможение",
+];
+const diffHints = [
+  "Легче выровнять машину после заноса",
+  "Частичная блокировка под тягой",
+  "Легче удерживать занос на газу",
 ];
 function refreshMenu() {
   let v = fleet[modelId],
@@ -78,14 +90,26 @@ function refreshMenu() {
   txt("mapTitle", loc.name);
   txt("worldCaption", "BAY 09 / " + loc.name);
   txt("climate", loc.climate + " · Свободный дрифт");
-  $("carStats").innerHTML = "<span>" + v.type + "</span><span><b>" + sp.speed + "</b> км/ч</span>";
-  parts.forEach(([, list], j) => txt("part" + j, list[setup[modelId][j]]));
+  txt("driveType", v.frontDrive ? "AWD" : "RWD");
+  txt("carType", v.type);
+  txt("topSpeed", sp.speed);
+  txt("carMass", v.mass + " кг");
+  const front = round(v.frontWeight * 100);
+  txt("weightSplit", front + " / " + (100 - front));
+  txt("wheelbase", round(v.wheelbase * 1000) + " мм");
+  txt("steerLock", v.maxSteer + "°");
+  const tune = setup[modelId];
+  parts.forEach(([j, , list]) => txt("part" + j, list[tune[j]]));
+  const engine = v.turbo ? "Турбо" : "Атмосферный";
+  txt("hint0", engine + " · " + v.gears.length + " передач · " + v.redline + " об/мин");
+  txt("hint1", tyreHints[tune[1]]);
+  txt("hint5", diffHints[tune[5]]);
   $("menu").classList.toggle("day", worldId !== 0);
 }
 function tunePart(j, d) {
   setup[modelId][j] = (setup[modelId][j] + d + 3) % 3;
   storeSetting("tune" + slotKey(modelId), setup[modelId]);
-  if (j >= 2) carModel();
+  if (j >= 2 && j <= 4) carModel();
   refreshMenu();
 }
 function showGarage(open) {
@@ -173,7 +197,7 @@ function initGarage() {
     settings();
     audio();
   };
-  parts.forEach(([label], j) => {
+  parts.forEach(([j, label]) => {
     const row = document.createElement("div");
     row.className = "partRow";
     row.innerHTML =
@@ -181,11 +205,16 @@ function initGarage() {
       label +
       '</span><button aria-label="' +
       label +
-      ' назад">‹</button><b id="part' +
+      ' назад">‹</button><b aria-live="polite" id="part' +
       j +
       '"></b><button aria-label="' +
       label +
       ' вперёд">›</button>';
+    if (j === 0 || j === 1 || j === 5) {
+      const hint = document.createElement("small");
+      hint.id = "hint" + j;
+      row.append(hint);
+    }
     row.querySelectorAll("button").forEach((el, k) => (el.onclick = () => tunePart(j, k ? 1 : -1)));
     $("tuneRows").append(row);
   });

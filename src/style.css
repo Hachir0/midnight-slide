@@ -942,23 +942,50 @@ summary {
   letter-spacing: 0.7px;
 }
 #carStats,
+#chassis,
 .partRow {
   display: flex;
   align-items: center;
   border-bottom: 1px solid #ffffff20;
-  gap: 11px;
+  gap: 8px;
   font-size: 14px;
-  padding: 12px 0;
+  padding: 8px 0;
 }
 #carStats {
-  justify-content: space-between;
   color: #bdcbe2;
   font-weight: 600;
-  padding: 5px 0 19px;
+  font-size: 13px;
 }
 #carStats b {
   color: var(--acid);
-  font-size: 17px;
+  font-size: 16px;
+}
+#carStats span:last-child {
+  margin-left: auto;
+  white-space: nowrap;
+}
+#chassis {
+  justify-content: space-between;
+  font-size: 11px;
+  color: #bdcbe2;
+}
+#chassis b {
+  display: block;
+  margin-top: 3px;
+  color: white;
+  font-size: 13px;
+  white-space: nowrap;
+}
+#tuneRows .partRow {
+  display: grid;
+  grid-template-columns: 1fr 28px 76px 28px;
+  row-gap: 2px;
+}
+.partRow small {
+  grid-column: 1 / -1;
+  color: #bdcbe2;
+  font-size: 12px;
+  line-height: 1.25;
 }
 .partRow span {
   flex: 1;
@@ -973,9 +1000,10 @@ summary {
   width: 28px;
   height: 28px;
   font-size: 22px;
+  touch-action: pan-y;
 }
 #finishColors {
-  margin: 21px 0;
+  margin: 16px 0;
 }
 #finishColors .samples {
   justify-content: space-between;
@@ -985,6 +1013,17 @@ summary {
   width: clamp(17px, 1.65vw, 22px);
   height: auto;
   aspect-ratio: 1;
+}
+@media (max-height: 790px) {
+  .tuneSheet {
+    padding-block: 14px;
+  }
+  .tuneSheet h2 {
+    font-size: clamp(24px, 2.4vw, 29px);
+  }
+  .partRow {
+    padding: 6px 0;
+  }
 }
 .orbitHelp {
   position: absolute;
@@ -1175,7 +1214,11 @@ summary {
   .tuneSheet {
     padding: 14px 17px;
     width: 35vw;
-    min-width: 269px;
+    min-width: min(294px, 93vw);
+  }
+  #tuneRows .partRow {
+    font-size: 13px;
+    column-gap: 6px;
   }
   #actions {
     width: clamp(270px, 37vw, 370px);
