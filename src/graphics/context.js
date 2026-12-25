@@ -5,6 +5,8 @@ const $ = (s) => document.getElementById(s),
   cv = $("view"),
   gl = cv.getContext("webgl2", {
     alpha: false,
+    // The canvas only receives the fullscreen composite. Scene targets own depth.
+    depth: false,
     antialias: false,
     preserveDrawingBuffer: false,
     powerPreference: "high-performance",

@@ -238,8 +238,9 @@ function town() {
           : [pink, blue, 0xae6aff, 0xff5767][abs(i + 2 * j) % 4];
       blocks.push([x, z, 46, 46, c]);
       let from = lightList.length;
-      box(x, 0.15, z, 92, 0.3, 92, 0x63627c);
-      box(x, 0.26, z, 92.01, 0.087, 92.01, c, 1);
+      // Stack the neon cap on the curb so their visible faces never overlap.
+      box(x, 0.11, z, 92, 0.22, 92, 0x63627c);
+      box(x, 0.26, z, 92, 0.08, 92, c, 1);
       if (park) {
         for (let s of [-1, 1]) {
           box(x, 1.17, z + s * 43, 84, 1.76, 0.58, deep);

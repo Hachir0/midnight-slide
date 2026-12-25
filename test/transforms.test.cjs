@@ -8,12 +8,34 @@ const vm = require("node:vm");
 
 function scene() {
   const context = vm.createContext({});
-  for (const name of ["math", "fleet", "graphics/coupe", "graphics/japan", "graphics/frame"]) {
+  for (const name of [
+    "math", "fleet", "graphics/geometry", "graphics/coupe", "graphics/japan", "graphics/frame",
+  ]) {
     const filename = path.join(__dirname, "..", "src", name + ".js");
     vm.runInContext(fs.readFileSync(filename, "utf8"), context, { filename });
   }
   return (code) => vm.runInContext(code, context);
 }
+
+test("city projection and depth buffer distinguish a sign from its backing at 200 m", () => {
+  const run = scene();
+  const { bits, vp } = run(`
+    let bits;
+    const gl = {
+      DEPTH_COMPONENT16: 16, DEPTH_COMPONENT24: 24,
+      createTexture() {}, bindTexture() {}, texImage2D() {}, texParameteri() {},
+      createFramebuffer() {}, bindFramebuffer() {}, framebufferTexture2D() {},
+      createRenderbuffer() {}, bindRenderbuffer() {}, framebufferRenderbuffer() {},
+      renderbufferStorage(target, format) { bits = format; },
+    };
+    target(1280, 720, true);
+    ({ bits, vp: camera(zero, [0, 0, -1], up, PI / 3, 16 / 9).vp })
+  `);
+  // The Shinjuku gantry's sign sits 5.5 cm in front of its support.
+  // Leave a few depth steps between them for interpolation and rounding.
+  const depth = (d) => (1 - vp[10] + vp[14] / d) * 0.5 * (2 ** bits - 1);
+  assert.ok(depth(200.055) - depth(200) >= 3);
+});
 
 test("wheel and cone matrices preserve translation, yaw and pitch in that order", () => {
   const run = scene();

@@ -59,10 +59,12 @@ function transformPoint(m, x, y, z, out, w = 1) {
   return out;
 }
 function camera(eye, dir, top, fy, aspect, shift = 0, landscapeView = false) {
-  // The outer mountain ring needs a 2 km far plane. Move the near plane to
-  // 20 cm for better depth precision on signs and facades in those worlds.
-  const depth = landscapeView ? -1.0002 : -1.00016,
-    offset = landscapeView ? -0.40004 : -0.14001;
+  // Keep enough depth precision to separate signs from distant facades.
+  // Landscapes need the longer range for the outer mountain ring.
+  const near = 0.2,
+    far = landscapeView ? 2000 : 875,
+    depth = (far + near) / (near - far),
+    offset = (2 * far * near) / (near - far);
   let f = unit(dir),
     r = unit(cross(f, top)),
     u = cross(r, f),
