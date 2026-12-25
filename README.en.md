@@ -13,7 +13,13 @@
 
 Use the arrow keys or the buttons beside the car name to select one of nine stylized cars. The garage includes the Nissan Skyline GT-R R34, Silvia S15, GT-R R35, Toyota Supra A80, Mark II JZX100, Mazda RX-7 FD3S with a VeilSide Fortune-inspired body kit, Bay 09 RS, BMW M8 and Mercedes-Benz AMG GT.
 
-Open **«Тюнинг»** to change power, tires, wing, rims, stripes, paint and horn. Use **▶** to preview a horn. Each car remembers its settings. Press **H** on the road to honk. Your friend hears the signal when nearby.
+Open **«Тюнинг»** to change power, tires, rear differential lock, wing, rims, stripes, paint and horn. Use **▶** to preview a horn. Each car remembers its settings. Press **H** on the road to honk. Your friend hears the signal when nearby.
+
+Try a short **W + D** turn at 80 km/h on sport tires. Release **D** and stay on the gas. The rear-wheel-drive Silvia S15 holds its slide. Lift and tap **A** to recover. Both AWD GT-Rs pull straighter on exit. Tap **Space** to initiate a deeper slide. The garage values are tuned for arcade driving.
+
+- Tires affect launch, braking distance and cornering. **«Дрифт»** breaks traction easily, **«Спорт»** balances grip and slip, and **«Слики»** gives the strongest grip.
+- The rear differential ranges from open (**«Свободный»**) through partial lock (**LSD**) to **100%** lock for sustained power slides.
+- Automatic shifts briefly reduce thrust. On turbocharged cars, boost builds back up after you lift and get back on the gas.
 
 Use **«Подвеска»** for ride height (−40 to +40 mm) and **«Развал»** for camber (−10° to 0°). Both settings are cosmetic and saved per car. Set both to zero to restore the original stance.
 

@@ -137,3 +137,18 @@ test("opening and closing navigation preserves held controls and active driving"
     run("!mapOpen && panel.hidden && mode==='play' && keys.KeyW && keys.KeyD && car.speed===18"),
   );
 });
+
+test("remote steering preserves a drift rack's full range and clamps to the model limit", () => {
+  const run = driver();
+  const packet = Array(25).fill(0);
+  packet[0] = packet[1] = 1;
+  packet[8] = 0.9;
+  packet[16] = 3 * 27;
+  run("receive(" + JSON.stringify(JSON.stringify(packet)) + ")");
+  assert.equal(run("latest.turn"), 0.9);
+  packet[0]++;
+  packet[8] = -5;
+  packet[16] = 7 * 27;
+  run("receive(" + JSON.stringify(JSON.stringify(packet)) + ")");
+  assert.equal(run("latest.turn"), run("-fleet[7].maxSteer * D"));
+});

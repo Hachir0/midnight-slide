@@ -86,6 +86,8 @@ function reset() {
     rear: 0,
     rpm: 1200,
     gear: 1,
+    shift: 0,
+    boost: 0,
     exhaust: 0,
     exhaustDelay: 0,
     sparkCount: 0,
@@ -198,20 +200,23 @@ const terrain = [
   { grip: 1.12, drive: 1, offGrip: 0.75, offDrive: 0.76, drag: 0.21 },
   { grip: 0.94, drive: 0.95, offGrip: 0.57, offDrive: 0.56, drag: 0.39 },
 ];
-const cityContact = { front: 1, rear: 1, drive: 1, drag: 0 };
-function axleRunoff(x, z, fx, fz, axle) {
-  // Sample both tires so crossing the edge with one wheel has a gradual effect.
-  const cx = x - axle * fx,
-    cz = z - axle * fz,
-    dx = -fz * 0.89,
-    dz = fx * 0.89;
-  return (runoff(cx - dx, cz - dz) + runoff(cx + dx, cz + dz)) * 0.5;
-}
-function roadContact(p, fx, fz) {
+const cityContact = { front: 1, rear: 1, frontDrive: 1, rearDrive: 1, drag: 0 },
+  trackContact = { ...cityContact };
+function roadContact(p, fx, fz, frontArm, rearArm, diff) {
   if (!worldId) return cityContact;
+  // Both tires contribute to lateral grip. An open differential delivers
+  // equal torque to both wheels, limited by the one with less traction.
   const ground = terrain[worldId],
-    front = axleRunoff(p.x, p.z, fx, fz, axles[0]),
-    rear = axleRunoff(p.x, p.z, fx, fz, axles[1]);
+    dx = -fz * 0.89,
+    dz = fx * 0.89,
+    xf = p.x + frontArm * fx,
+    zf = p.z + frontArm * fz,
+    xr = p.x - rearArm * fx,
+    zr = p.z - rearArm * fz,
+    front = (runoff(xf - dx, zf - dz) + runoff(xf + dx, zf + dz)) * 0.5,
+    left = runoff(xr - dx, zr - dz),
+    right = runoff(xr + dx, zr + dz),
+    rear = (left + right) * 0.5;
   let ice = 0;
   if (worldId === 1) {
     // The snow shader uses the same fixed patches, independent of time and quality.
@@ -219,16 +224,51 @@ function roadContact(p, fx, fz) {
       t = clamp((field - 0.57) / 0.27);
     ice = t * t * (3 - 2 * t);
   }
-  const grip = ground.grip - ice * 0.25;
-  return {
-    front: mix(grip, ground.offGrip, front),
-    rear: mix(grip, ground.offGrip, rear),
-    drive: mix(ground.drive - ice * 0.18, ground.offDrive, rear),
-    drag: ground.drag * (front + rear) * 0.5,
-  };
+  const grip = ground.grip - ice * 0.25,
+    drive = ground.drive - ice * 0.18;
+  trackContact.front = mix(grip, ground.offGrip, front);
+  trackContact.rear = mix(grip, ground.offGrip, rear);
+  trackContact.frontDrive = mix(drive, ground.offDrive, front);
+  trackContact.rearDrive = mix(drive, ground.offDrive, mix(max(left, right), rear, diff.lock));
+  trackContact.drag = ground.drag * (front + rear) * 0.5;
+  return trackContact;
+}
+// Road speed selects a ratio. Wheelspin raises revs without forcing shifts
+// mid-drift. Separate downshift thresholds prevent hunting near a change.
+function powertrain(p, vehicle, spec, speed, backing, dt) {
+  const { gears, shiftTime, redline, turbo } = vehicle,
+    kmh = speed * 3.6 * (vehicle.v / spec.speed),
+    throttle = max(0, p.gas);
+  p.shift = max(0, p.shift - dt);
+  if (backing || p.gear < 0 || speed < 1) {
+    p.gear = backing ? -1 : 1;
+    p.shift = 0;
+  } else if (!p.shift) {
+    const old = p.gear;
+    if (old < gears.length && kmh >= gears[old - 1] * 0.96) p.gear++;
+    else if (old > 1 && kmh < gears[old - 2] * 0.73) p.gear--;
+    if (old !== p.gear) p.shift = shiftTime;
+  }
+  const ratio = kmh / (backing ? 43 : gears[p.gear - 1]),
+    wheelspin = backing ? 0 : p.drift * throttle * (1 - vehicle.frontDrive) * 0.39,
+    rev = max(1100 + abs(p.gas) * 1500, (ratio + wheelspin) * redline);
+  p.rpm = damp(p.rpm, min(redline, rev), 15, dt);
+  if (turbo) {
+    const target = throttle * clamp((p.rpm / redline - 0.23) / 0.37);
+    p.boost = damp(p.boost, target, target > p.boost ? 1 / vehicle.spoolTime : 6, dt);
+  }
+  // The clutch softens the torque interruption and progressively re-engages.
+  const clutch = 1 - 0.72 * (p.shift / shiftTime),
+    torque = p.gear <= 1 ? 1 : 0.82 + 0.18 * clamp((ratio + wheelspin - 0.4) / 0.42);
+  return throttle * clutch * torque * (1 - turbo * (1 - p.boost));
 }
 function step(dt) {
-  const spec = performanceSpec();
+  // Distances from the centre of mass to the axles follow from static balance.
+  const vehicle = fleet[modelId],
+    spec = performanceSpec(),
+    rearArm = vehicle.wheelbase * vehicle.frontWeight,
+    frontArm = vehicle.wheelbase - rearArm,
+    steeringLock = vehicle.maxSteer * D;
   let p = car,
     go = !!(keys.KeyW || keys.ArrowUp),
     stop = !!(keys.KeyS || keys.ArrowDown),
@@ -239,8 +279,10 @@ function step(dt) {
     fz = -cos(p.yaw),
     rx = -fz,
     rz = fx;
-  const contact = roadContact(p, fx, fz),
-    brakingGrip = (contact.front + contact.rear) * 0.5;
+  const diff = spec.differential,
+    split = vehicle.frontDrive,
+    contact = roadContact(p, fx, fz, frontArm, rearArm, diff),
+    brakingGrip = (contact.front + contact.rear) * 0.5 * spec.tyre.brake;
   // Project world motion onto the forward and right axes before applying tire forces.
   let u = p.vx * fx + p.vz * fz,
     l = p.vx * rx + p.vz * rz,
@@ -249,27 +291,41 @@ function step(dt) {
     slip = abs(beta),
     sideSlip = atan2(-l, max(0.6, abs(u)));
   let spinning = clamp((abs(p.r) - 0.95) / 1.8);
-  let braking = (stop && u > 0.65) || (go && u < -0.65 && speed < 7 && spinning < 0.1);
-  let gas = braking ? 0 : go ? 1 : stop ? -1 : 0;
+  // A backwards slide is not a request for reverse. Select R with the
+  // brake near a standstill and keep it while slowing down from reverse.
+  const previousGear = p.gear,
+    reversing = previousGear < 0 && u < -0.5,
+    braking =
+      (go && stop) ||
+      (stop && !reversing && speed > 0.65) ||
+      (go && (reversing || (u < -0.65 && speed < 7 && spinning < 0.1))),
+    backing = reversing || (stop && !braking),
+    gas = braking ? 0 : go ? 1 : stop ? -1 : 0;
   p.gas = damp(p.gas, gas, gas ? 11 : 15, dt);
   p.brake = braking || handbrake ? 1 : 0;
-  let accel = max(p.gas, 0),
+  let accel = powertrain(p, vehicle, spec, speed, backing, dt),
     lock = abs(steer),
     rolling = clamp((speed - 1) / 5);
+  p.exhaustDelay = max(0, p.exhaustDelay - dt);
+  if (p.gear > previousGear && previousGear > 0 && go && p.gas > 0.48 && !p.brake && !p.exhaustDelay) {
+    p.exhaust = 0.15;
+    p.exhaustDelay = 0.38;
+  }
   let counter = clamp(steer * Math.sign(l)) * clamp(abs(l) * 0.45);
   let demand = clamp((lock - 0.29) * 2) * clamp((speed - 4) / 6);
-  let spin = clamp((abs(l - 1.42 * p.r) - 1.4) / 4);
-  let slide = clamp(max(handbrake ? rolling : 0, accel * max(demand, spin), spin * 0.55));
+  let spin = clamp((abs(l - rearArm * p.r) - 1.4) / 4);
+  const rearLoad = (1 - split) * diff.breakaway;
+  let slide = clamp(max(handbrake ? rolling : 0, accel * rearLoad * max(demand, spin), spin * 0.55));
   p.drift = damp(p.drift, slide, slide > p.drift ? 7.4 : 3.9, dt);
   // Local contact velocity at each axle, projected onto the tire normals.
   let front =
-    steer * (0.64 / (1 + speed * 0.046) + 0.19 * p.drift) -
+    steer * steeringLock * (1 / (1 + speed * 0.058) + 0.26 * p.drift) -
     assist * clamp(sideSlip, -0.78, 0.78) * 0.24 * rolling;
-  front = clamp(front, -0.73, 0.73);
+  front = clamp(front, -steeringLock, steeringLock);
   p.turn = damp(p.turn, front, 18, dt);
-  let frontV = (l + 1.23 * p.r) * cos(front) - u * sin(front),
-    backV = l - 1.42 * p.r;
-  let fSlip = atan2(-frontV, max(3.1, abs(u * cos(front) + (l + 1.23 * p.r) * sin(front)))),
+  let frontV = (l + frontArm * p.r) * cos(front) - u * sin(front),
+    backV = l - rearArm * p.r;
+  let fSlip = atan2(-frontV, max(3.1, abs(u * cos(front) + (l + frontArm * p.r) * sin(front)))),
     rSlip = atan2(-backV, max(3.1, abs(u)));
   let loose = clamp((slip - 0.98) / 0.81) * clamp((abs(p.r) - 0.72) / 1.03);
   let gripF = 9.4 - 3.45 * clamp((abs(fSlip) - 0.21) / 0.85),
@@ -278,21 +334,30 @@ function step(dt) {
       : 9.25 - 6.78 * p.drift + counter * 2.35 + (1 - lock) * (assist ? 3.78 : 2.64) * p.drift;
   let fast = clamp((speed - 16) / 20);
   let tire = spec.traction * (1 + fast * 0.56 + (raceGrip ? 0.48 : 0));
-  gripF *= tire * contact.front;
-  gripR *= tire * contact.rear;
+  // Keep the original coupe as the reference for the axle force curves.
+  gripF *= tire * contact.front * (vehicle.frontWeight / 0.53);
+  gripR *= tire * contact.rear * ((1 - vehicle.frontWeight) / 0.47);
   // Acceleration on loose dust breaks the rear tires free earlier.
   if (worldId === 3) gripR *= 1 - 0.08 * accel * rolling;
-  if (!handbrake)
-    gripR +=
-      p.drift * (fast * (raceGrip ? 4.6 : 1.75) + (setup[modelId][1] - 1) * 1.6 + (raceGrip ? 1.7 : 0));
+  if (!handbrake) {
+    const powerSlip = (diff.breakaway - 1) * 5 * accel * (1 - split);
+    gripR += p.drift *
+      (fast * (raceGrip ? 4.6 : 1.75) + spec.tyre.slideGrip - powerSlip + (raceGrip ? 1.7 : 0));
+    gripR = max(0.25, gripR);
+  }
   let F = gripF * Math.tanh(fSlip * 6.4),
     R = gripR * Math.tanh(rSlip * 6.1);
-  let drive =
-    p.gas > 0
-      ? accel * (spec.accel + p.drift * 1.4) * contact.drive
-      : p.gas * max(0, 7.5 + min(0, u) * 0.73) * contact.drive;
+  // Resolve the front share along the steered wheels. The handbrake
+  // disconnects drive so an AWD car can still initiate a slide.
+  const launch = mix(spec.tyre.launch, 1, clamp((speed - 12) / 19)),
+    thrust = p.gas > 0
+      ? accel * (spec.accel + p.drift * 1.4) * launch
+      : p.gas * max(0, 7.5 + min(0, u) * 0.73),
+    frontDrive = braking || handbrake ? 0 : thrust * split * contact.frontDrive,
+    frontSide = F * cos(front) + frontDrive * sin(front);
+  let drive = thrust * (1 - split) * contact.rearDrive + frontDrive * cos(front);
   if (braking) drive = -Math.sign(u) * min(abs(u) / dt, (21 + fast * 6) * brakingGrip);
-  if (handbrake) drive = -Math.sign(u) * min(abs(u) / dt, 4.2 * contact.rear);
+  if (handbrake) drive = -Math.sign(u) * min(abs(u) / dt, 4.2 * contact.rear * spec.tyre.brake);
   const vmax = spec.speed / 3.6;
   let resist =
     ((spec.accel - 0.018 * vmax) * speed) / (vmax * vmax) +
@@ -300,17 +365,17 @@ function step(dt) {
     contact.drag * (1 + speed * 0.018) +
     p.drift * 0.027;
   let ax = drive * (1 - 0.63 * loose * clamp((speed - 4) / 6)) - F * sin(front),
-    ay = (F * cos(front) + R) * (1 - 0.42 * loose);
+    ay = (frontSide + R) * (1 - 0.42 * loose);
   if (!gas && !handbrake && !braking) ax -= clamp(u * 3, -1.7, 1.7);
   p.vx += (fx * ax + rx * ay - p.vx * resist) * dt;
   p.vz += (fz * ax + rz * ay - p.vz * resist) * dt;
-  // Free yaw integrates the moment from the axles, with rear traction lost under load.
-  let torque = (F * cos(front) * 1.23 - R * 1.42) * 0.62;
+  // F and R are forces per kg. Convert their moments to yaw acceleration.
+  let torque = ((frontSide * frontArm - R * rearArm) * vehicle.mass) / vehicle.yawInertia;
   let drag = 1.02 + 0.56 * assist + counter * 1.9;
-  let gripTurn = (steer * u) / (4.7 + abs(u) * 0.32);
+  let gripTurn = (steer * steeringLock * u) / (vehicle.wheelbase * (1.3 + abs(u) * 0.088));
   let weight = max(spinning, clamp((speed + abs(p.r) * 1.2 - 1.6) / 4.5));
   let powerOversteer = steer * p.drift * (handbrake ? 3.9 * rolling : accel * (1.15 + loose * 2.8));
-  if (!handbrake) powerOversteer *= 1 - fast * 0.72;
+  if (!handbrake) powerOversteer *= rearLoad * (1 - fast * 0.72);
   let damping = drag * (1 - 0.62 * loose * p.drift);
   let angular = torque * (1 - 0.97 * loose) + powerOversteer - p.r * damping;
   let burnout = handbrake ? 0 : spinning * clamp(1.7 - speed * 0.137) * accel * lock;
@@ -362,11 +427,11 @@ function step(dt) {
   p.beta = p.speed > 0.33 ? atan2(-lateral, p.u) : 0;
   p.roll = damp(p.roll, clamp(ay * 0.0055, -0.076, 0.076), 8, dt);
   p.pitch = damp(p.pitch, clamp(ax * 0.0035, -0.055, 0.046), 9, dt);
-  p.spin -= (dt * (u * cos(front) + (l + 1.23 * p.r) * sin(front))) / hub;
-  if (!handbrake) p.rear -= dt * (max(-9, u) / hub + p.drift * accel * 60);
+  p.spin -= (dt * (u * cos(front) + (l + frontArm * p.r) * sin(front))) / hub;
+  if (!handbrake) p.rear -= dt * (max(-9, u) / hub + p.drift * accel * rearLoad * 60);
   let rate = abs(p.r),
     angle = abs(p.beta),
-    wheelSpeed = abs(lateral - 1.42 * p.r);
+    wheelSpeed = abs(lateral - rearArm * p.r);
   p.scrub =
     clamp((wheelSpeed - 1) * 0.19 + (handbrake ? 0.64 : 0) + p.drift * accel * 0.27) *
     clamp((p.speed + rate * 1.6 - 1.5) / 4);
@@ -374,18 +439,6 @@ function step(dt) {
   // tires have left the road, so no extra surface probes are needed.
   const dust = worldId === 1 ? 0.00085 : worldId === 3 ? 0.00072 : 0.00032;
   p.dirt = min(1, p.dirt + dt * p.speed * (dust + contact.drag * 0.015 + p.scrub * 0.0007));
-  let backing = p.u < -0.5 && !go && rate < 1.6;
-  let gear = backing ? -1 : 1 + floor(max(0, (p.speed * 3.6 - 56) / 41) + 0.74);
-  gear = min(8, gear);
-  p.exhaustDelay = max(0, p.exhaustDelay - dt);
-  if (gear > p.gear && p.gear > 0 && go && p.gas > 0.48 && !p.brake && !p.exhaustDelay) {
-    p.exhaust = 0.15;
-    p.exhaustDelay = 0.38;
-  }
-  p.gear = gear;
-  let rev =
-    1100 + (p.speed * 491) / (1 + max(0, gear - 1) * 0.84) + abs(p.gas) * 1300 + p.drift * accel * 3350;
-  p.rpm = damp(p.rpm, min(8230 + sin(p.rear * 0.74) * 170, rev), 10, dt);
   // Count an actual revolution with deep slip, separately from orbiting an island.
   let turning = (!backing || !stop) && rate > 1.05 && (p.speed > 3.1 || rate > 2.65) && flash === 0;
   let drifting =
@@ -428,7 +481,7 @@ function step(dt) {
     if (chainTime <= 0) bank();
   }
   p.scoring = drifting;
-  wallTimer = go && p.speed < 2 && abs(u) < 2 && !handbrake ? wallTimer + dt : 0;
+  wallTimer = go && !stop && p.speed < 2 && abs(u) < 2 && !handbrake ? wallTimer + dt : 0;
   if (wallTimer > 1.4) info("Задний ход — S    ·    На старт — R", 0.5);
   kick = damp(kick, 0, 6, dt);
   flash = max(0, flash - dt);

@@ -23,7 +23,12 @@ test("an upshift on throttle fires at the body-mounted pipes and fades without r
   run(`
     modelId = 3;
     keys = { KeyW: true };
-    for (let i = 0; i < 400 && car.gear === 1; i++) step(1 / 120);
+    const firstShift = fleet[modelId].gears[0] * 0.96;
+    for (let i = 0; i < 400 && car.speed * 3.6 < firstShift; i++) step(1 / 120);
+  `);
+  assert.ok(run("car.gear === 1 && car.exhaust === 0"));
+  run(`
+    step(1 / 120);
     const before = seed;
     transforms();
     effects(1 / 60);
@@ -32,17 +37,22 @@ test("an upshift on throttle fires at the body-mounted pipes and fades without r
   assert.ok(run("car.gear === 2 && car.exhaust > 0 && seed === before"));
   assert.ok(run("carLights.length > 6 && tip.every((v, i) => carLights[6][i] === v)"));
   run(`
-    for (let i = 0; i < 12; i++) { transforms(); effects(1 / 60); }
-    car.gear = 1;
+    for (let i = 0; i < 24; i++) {
+      step(1 / 120);
+      transforms();
+      effects(1 / 120);
+    }
+    // Simulate a quick second upshift while the exhaust is still cooling.
+    car.vz = -27;
     step(1 / 120);
     transforms();
     effects(1 / 60);
   `);
-  assert.ok(run("car.gear === 2 && car.exhaust === 0 && carLights.length === 6"));
-  run("car.exhaustDelay = 0; car.gear = 3; step(1 / 120)");
+  assert.ok(run("car.gear === 3 && car.exhaust === 0 && carLights.length === 6"));
+  run("for (let i = 0; i < 24; i++) step(1 / 120); car.vz = -17; step(1 / 120)");
   assert.ok(run("car.gear === 2 && car.exhaust === 0"));
-  run("keys = {}; car.gear = 1; step(1 / 120)");
-  assert.ok(run("car.gear === 2 && car.exhaust === 0"));
+  run("keys = {}; for (let i = 0; i < 24; i++) step(1 / 120); car.vz = -27; step(1 / 120)");
+  assert.ok(run("car.gear === 3 && car.exhaust === 0"));
 });
 
 test("glancing contact throws a bounded burst that reflects off the ground and recycles", () => {

@@ -62,10 +62,10 @@ test("remote brake and reverse lamps follow the peer's own heading and clear on 
   assert.ok(lampAxis[1] === 0 && lights[0][5] < 0.1 && lights[1][7] === idle);
 });
 
-test("a reversing peer loses the white lights when a new packet reports a spin", () => {
+function connectedPeer() {
   const ctx = vm.createContext({
     car: { x: 0, z: 0 }, netUp: true, relay: false, mode: "play", txAt: 0, rxAt: 0,
-    otherCar: null, peerModel: null, peerSkid: null, vehicleMesh() {},
+    otherCar: null, peerModel: null, peerSkid: null, peerSmokeAt: 0, vehicleMesh() {},
     latest: { x: 0, z: 1, vx: 0, vz: 5, r: 0, yaw: 0, style: 0,
       pitch: 0, roll: 0, brake: 0, turn: 0, scrub: 0 },
   });
@@ -73,6 +73,25 @@ test("a reversing peer loses the white lights when a new packet reports a spin",
     const filename = path.join(__dirname, "..", "src", name + ".js");
     vm.runInContext(fs.readFileSync(filename, "utf8"), ctx, { filename });
   }
+  return ctx;
+}
+
+test("peer wheels roll backwards in reverse and stop on stale packets", () => {
+  const ctx = connectedPeer();
+  Object.assign(ctx.latest, { yaw: Math.PI / 2, vx: -5, vz: 0, scrub: 0.5 });
+  ctx.updatePeer(1 / 60, 1);
+  const p = ctx.otherCar;
+  assert.ok(p.spin > 0 && p.rear > 0);
+  ctx.latest.vx = 5;
+  ctx.updatePeer(1 / 60, 2);
+  assert.ok(Math.abs(p.spin) < 1e-8 && Math.abs(p.rear) < 1e-8);
+  ctx.txAt = 500;
+  ctx.updatePeer(1 / 60, 500);
+  assert.ok(Math.abs(p.spin) < 1e-8 && Math.abs(p.rear) < 1e-8);
+});
+
+test("a reversing peer loses the white lights when a new packet reports a spin", () => {
+  const ctx = connectedPeer();
   ctx.updatePeer(1 / 60, 1);
   assert.equal(ctx.peerModel.lampAxis[1], 1);
   ctx.latest.r = 3;
