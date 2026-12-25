@@ -69,6 +69,10 @@ Hold **W** for two seconds, turn left or right, and tap the handbrake for half a
 
 Internet mode uses Cloudflare STUN to discover connection candidates. WebRTC connects the players directly. There is no TURN fallback. Invites may include IP addresses. Keep them private.
 
+To test on one computer, open the same file or URL in two tabs of one Chrome profile, select **«Локальная сеть»** and exchange codes as usual. When the tabs can reach each other, the game adds a loopback route for WebRTC.
+
+On separate computers, check that both devices are on the same network and can communicate. Guest Wi-Fi may isolate clients. If UDP checks go unanswered, try a LAN room on your home or virtual network.
+
 ### Radmin VPN on Windows
 
 If direct pairing fails, use the [LAN package](https://github.com/Hachir0/midnight-slide/releases/latest/download/Midnight-Slide-LAN.zip). Radmin VPN support starts with **v2.0.1**.

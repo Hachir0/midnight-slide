@@ -73,3 +73,15 @@ test("other offers, changed ports, old sessions and internet mode cannot trigger
   guest.run("BroadcastChannel = undefined; trySameBrowser(peer)");
   assert.equal(guest.run("tabSignal"), null);
 });
+
+test("LAN hints distinguish missing ICE pairs from unanswered checks without exposing addresses", async () => {
+  const { run } = tab(offer);
+  const check = run("lanCheck");
+  const hint = (...stats) => check({ getStats: async () => stats });
+  const checking = { type: "candidate-pair", requestsSent: 3, responsesReceived: 0 };
+  assert.match(await hint({ type: "local-candidate" }), /пару адресов/);
+  assert.equal(await hint(checking), "Запросы по UDP остались без ответа.");
+  assert.equal(await hint({ ...checking, requestsSent: 0 }), "");
+  assert.equal(await hint(checking, { ...checking, responsesReceived: 1 }), "");
+  assert.equal(await hint({ type: "candidate-pair" }), "");
+});

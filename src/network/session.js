@@ -162,6 +162,16 @@ function onChannel(c, owner) {
     if (c === link) disconnect("Связь закрыта. Можно создать новый заезд.");
   };
 }
+// Sample before failure: Chrome can drop the candidate pairs from getStats()
+// as soon as ICE fails. Only use counters, never expose addresses or codes.
+async function lanCheck(conn) {
+  const stats = await conn.getStats();
+  const pairs = [...stats.values()].filter((s) => s.type === "candidate-pair");
+  if (!pairs.length) return "Браузер не нашёл подходящую пару адресов.";
+  if (pairs.some((p) => p.requestsSent > 0) && pairs.every((p) => p.responsesReceived === 0))
+    return "Запросы по UDP остались без ответа.";
+  return "";
+}
 function makePeer(isGuest) {
   let conn = new RTCPeerConnection({
     iceServers: lanOnly ? [] : [{ urls: "stun:stun.cloudflare.com:3478" }],
@@ -172,10 +182,30 @@ function makePeer(isGuest) {
     paintIndex = 4;
     settings();
   }
+  let issue = "";
+  if (lanOnly) {
+    conn.oniceconnectionstatechange = () => {
+      const checking = () => pc === conn && !netUp && conn.iceConnectionState === "checking";
+      if (!checking()) return;
+      setTimeout(async () => {
+        if (!checking()) return;
+        const hint = await lanCheck(conn).catch(() => "");
+        if (!checking() || !hint) return;
+        issue = hint;
+        const action = isGuest ? "Передай ответ создателю заезда." : "Проверьте, что вы в одной сети.";
+        note(action + " " + issue + " Продолжаю подключение…");
+      }, 5000);
+    };
+  }
   conn.onconnectionstatechange = () => {
     if (conn !== pc) return;
-    if (conn.connectionState === "failed")
-      disconnect("Прямая связь недоступна. Запустите LAN-комнату через Radmin VPN или Tailscale.");
+    if (conn.connectionState === "failed") {
+      if (lanOnly && !netUp) {
+        const reason = issue || "Прямая связь по локальной сети не установлена.";
+        disconnect(reason + " Обменяйтесь свежими кодами или откройте LAN-комнату по ссылке.");
+      } else disconnect("Прямая связь недоступна. Попробуйте LAN-комнату через Radmin VPN или Tailscale.");
+      return;
+    }
     if (conn.connectionState === "disconnected") note("Связь прервалась, ждём восстановления…");
     if (conn.connectionState === "connected" && netUp) note("Связь установлена.");
   };
