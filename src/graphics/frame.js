@@ -185,6 +185,7 @@ function emitSmoke(tires, velocity, intensity) {
   }
 }
 function effects(dt) {
+  if (car.exhaust || car.sparkCount || car.scrape?.energy) particleLights(dt);
   const f = car.scrub * (1 - 0.28 * car.pan);
   puff += dt;
   if (f > 0.04) {

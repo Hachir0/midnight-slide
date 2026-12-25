@@ -86,6 +86,10 @@ function reset() {
     rear: 0,
     rpm: 1200,
     gear: 1,
+    exhaust: 0,
+    exhaustDelay: 0,
+    sparkCount: 0,
+    scrape: { delay: 0, energy: 0 },
     scrub: 0,
     dirt: 0,
     scuffs: new Float32Array(12),
@@ -151,11 +155,24 @@ function scuffBody(p, nx, nz, offset, impactSpeed) {
   p.scuffs[i] = min(1, p.scuffs[i] + amount);
   p.damaged = true;
 }
-function hit(nx, nz, depth, offset) {
+function hit(nx, nz, depth, offset, hard = true) {
   let p = car;
   p.x += nx * depth;
   p.z += nz * depth;
   let vel = p.vx * nx + p.vz * nz;
+  // Record the contact before the impulse, including shallow scrapes at speed.
+  if (hard && vel <= 0 && !p.scrape.delay) {
+    const s = p.scrape, tangent = p.vx * nz - p.vz * nx;
+    if (abs(tangent) > 4 || vel < -5) {
+      s.x = clamp(p.x + sin(p.yaw) * offset - nx, -limit - 0.36, limit + 0.36);
+      s.z = clamp(p.z - cos(p.yaw) * offset - nz, -limit - 0.36, limit + 0.36);
+      s.nx = nx;
+      s.nz = nz;
+      s.tangent = tangent;
+      s.energy = clamp((abs(tangent) * 0.55 - vel) / 18);
+      s.delay = 0.042;
+    }
+  }
   if (vel < -0.005) {
     scuffBody(p, nx, nz, offset, -vel);
     let force = -vel * 1.25;
@@ -313,6 +330,7 @@ function step(dt) {
 
   p.x += p.vx * dt;
   p.z += p.vz * dt;
+  p.scrape.delay = max(0, p.scrape.delay - dt);
   for (let offset of [-1.34, 0, 1.34]) {
     let x = p.x + fx * offset,
       z = p.z + fz * offset;
@@ -359,6 +377,11 @@ function step(dt) {
   let backing = p.u < -0.5 && !go && rate < 1.6;
   let gear = backing ? -1 : 1 + floor(max(0, (p.speed * 3.6 - 56) / 41) + 0.74);
   gear = min(8, gear);
+  p.exhaustDelay = max(0, p.exhaustDelay - dt);
+  if (gear > p.gear && p.gear > 0 && go && p.gas > 0.48 && !p.brake && !p.exhaustDelay) {
+    p.exhaust = 0.15;
+    p.exhaustDelay = 0.38;
+  }
   p.gear = gear;
   let rev =
     1100 + (p.speed * 491) / (1 + max(0, gear - 1) * 0.84) + abs(p.gas) * 1300 + p.drift * accel * 3350;
