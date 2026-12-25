@@ -16,7 +16,7 @@ function track() {
     vm.runInContext(fs.readFileSync(filename, "utf8"), context, { filename });
   }
   return vm.runInContext(`({
-    fleet, setup,
+    fleet, setup, styleCode,
     start(index, kmh = 0) {
       modelId = index;
       reset();
@@ -58,4 +58,60 @@ test("higher yaw inertia slows the response to the same steering input", () => {
   const baseline = turn();
   sim.fleet[3].yawInertia *= 1.5;
   assert.ok(baseline > 0 && turn() < baseline * 0.9);
+});
+
+// Accelerate to 80 km/h, turn for 0.6 s, then straighten the steering.
+function corner(sim, i, recover = false) {
+  const p = sim.start(i);
+  for (let t = 0; t < 600 && p.speed * 3.6 < 80; t++) sim.run(1, { KeyW: true });
+  assert.ok(p.speed * 3.6 >= 80);
+  p.speed = p.u = 80 / 3.6;
+  p.vz = -p.u;
+  sim.run(72, { KeyW: true, KeyD: true });
+  if (recover) {
+    sim.run(36, { KeyA: true });
+    sim.run(84, {});
+  } else sim.run(120, { KeyW: true });
+  return Math.abs(p.beta);
+}
+
+test("Silvia holds a powered slide while both GT-Rs pull straighter on exit", () => {
+  const sim = track();
+  const silvia = corner(sim, 3);
+  assert.ok(silvia > 0.45 && silvia < 1.45);
+  for (const i of [2, 7]) {
+    const awd = corner(sim, i);
+    assert.ok(awd < silvia * 0.75);
+    sim.fleet[i].frontDrive = 0;
+    assert.ok(corner(sim, i) > awd + 0.1);
+  }
+  assert.ok(corner(sim, 3, true) < 0.15);
+});
+
+test("tires affect launch, braking distance and holding a slide", () => {
+  const sim = track();
+  const results = [0, 1, 2].map((tyres) => {
+    sim.setup[3][1] = tyres;
+    sim.start(3);
+    const speed = sim.run(120, { KeyW: true }).speed;
+    const p = sim.start(3, 100);
+    for (let t = 0; t < 300 && p.u > 0.05; t++) sim.run(1, { KeyS: true });
+    assert.ok(p.speed < 0.5);
+    return { speed, distance: -p.z, slip: corner(sim, 3) };
+  });
+  const [drift, sport, slick] = results;
+  assert.ok(drift.speed < sport.speed && sport.speed < slick.speed);
+  assert.ok(drift.distance > sport.distance && sport.distance > slick.distance);
+  assert.ok(drift.slip > sport.slip && sport.slip > slick.slip);
+});
+
+test("rear differential lock increases power oversteer without changing the body style", () => {
+  const sim = track();
+  const style = sim.styleCode(3);
+  const [open, lsd, locked] = [0, 1, 2].map((diff) => {
+    sim.setup[3][5] = diff;
+    assert.equal(sim.styleCode(3), style);
+    return corner(sim, 3);
+  });
+  assert.ok(open + 0.05 < lsd && lsd + 0.05 < locked);
 });

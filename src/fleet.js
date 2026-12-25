@@ -1,7 +1,7 @@
 "use strict";
 // Arcade tuning values. Speed in km/h, peak wheel force in N, mass in kg,
 // wheelbase in m, steering lock in degrees and yaw inertia in kg·m².
-// frontWeight is the fraction of static load carried by the front axle.
+// frontWeight and frontDrive are the front axle shares of load and torque.
 const fleet = [
   {
     name: "Bay 09 RS",
@@ -13,6 +13,8 @@ const fleet = [
     wheelbase: 2.65,
     maxSteer: 42,
     yawInertia: 2340,
+    frontDrive: 0,
+    diff: 1,
     grip: 1,
     tone: 1.45,
     color: 0,
@@ -28,6 +30,8 @@ const fleet = [
     wheelbase: 2.83,
     maxSteer: 36,
     yawInertia: 3550,
+    frontDrive: 0.33,
+    diff: 1,
     grip: 1.065,
     tone: 1.23,
     color: 4,
@@ -42,6 +46,8 @@ const fleet = [
     wheelbase: 2.665,
     maxSteer: 38,
     yawInertia: 2820,
+    frontDrive: 0.29,
+    diff: 1,
     grip: 1.064,
     tone: 1.62,
     color: 4,
@@ -58,6 +64,8 @@ const fleet = [
     wheelbase: 2.525,
     maxSteer: 55,
     yawInertia: 1730,
+    frontDrive: 0,
+    diff: 2,
     grip: 0.944,
     tone: 1.92,
     color: 3,
@@ -74,6 +82,8 @@ const fleet = [
     wheelbase: 2.63,
     maxSteer: 39,
     yawInertia: 2680,
+    frontDrive: 0,
+    diff: 1,
     grip: 1.04,
     tone: 1.08,
     color: 6,
@@ -90,6 +100,8 @@ const fleet = [
     wheelbase: 2.55,
     maxSteer: 45,
     yawInertia: 2370,
+    frontDrive: 0,
+    diff: 1,
     grip: 1.04,
     tone: 1.51,
     color: 6,
@@ -107,6 +119,8 @@ const fleet = [
     wheelbase: 2.73,
     maxSteer: 49,
     yawInertia: 2650,
+    frontDrive: 0,
+    diff: 1,
     grip: 0.989,
     tone: 1.42,
     color: 0,
@@ -124,6 +138,8 @@ const fleet = [
     wheelbase: 2.78,
     maxSteer: 35,
     yawInertia: 3270,
+    frontDrive: 0.39,
+    diff: 1,
     grip: 1.165,
     tone: 1.26,
     color: 5,
@@ -141,6 +157,8 @@ const fleet = [
     wheelbase: 2.425,
     maxSteer: 48,
     yawInertia: 1610,
+    frontDrive: 0,
+    diff: 1,
     grip: 1.017,
     tone: 2.33,
     color: 8,
@@ -152,17 +170,32 @@ const fleet = [
 let modelId = 0,
   worldId = 0,
   raceGrip = false;
-const setup = fleet.map((v) => [0, 1, v.wing || 0, v.rim || 0, 0]);
+// Keep the five original save slots and the network style code intact.
+const setup = fleet.map((v) => [0, 1, v.wing || 0, v.rim || 0, 0, v.diff]);
+const compounds = [
+  { grip: 0.86, slideGrip: -1.25, launch: 0.9, brake: 0.87 },
+  { grip: 1, slideGrip: 0, launch: 1, brake: 1 },
+  { grip: 1.19, slideGrip: 1.6, launch: 1.07, brake: 1.13 },
+];
+// Rear axle. Lock controls torque transfer on split surfaces. Breakaway
+// controls how readily both tires spin together in a powered turn.
+const differentials = [
+  { lock: 0, breakaway: 0.74 },
+  { lock: 0.6, breakaway: 1 },
+  { lock: 1, breakaway: 1.12 },
+];
 const slotKey = (i) => fleet[i].key || i;
 const hornLabels = ["Би-бип", "Утёнок", "Тепловоз", "Аркада", "Клоун", "Фанфары"];
 const horns = fleet.map((_, i) => [0, 5, 3, 1, 2, 5, 4, 0, 3][i]);
 function performanceSpec(i = modelId) {
-  const [boost, tyres] = setup[i],
+  const [boost, tyres, , , , diff] = setup[i],
     car = fleet[i];
   return {
     speed: car.v + boost * 17,
     accel: (car.force / car.mass) * (1 + boost * 0.102),
-    traction: car.grip * [0.86, 1, 1.19][tyres],
+    traction: car.grip * compounds[tyres].grip,
+    tyre: compounds[tyres],
+    differential: differentials[diff],
   };
 }
 function styleCode(i = modelId) {

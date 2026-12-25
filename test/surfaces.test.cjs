@@ -7,9 +7,9 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 // Keep the initial velocity and input identical across maps, without scenery collisions.
-function drive(map, { x = 0, z = 0, vx = 0, vz = 0, buttons = {}, steps = 240, runoff = () => 0 }) {
+function drive(map, { diff = 1, x = 0, z = 0, vx = 0, vz = 0, buttons = {}, steps = 240, runoff = () => 0 }) {
   const context = vm.createContext({
-    runoff, map, buttons, steps, initial: { x, z, vx, vz },
+    runoff, map, diff, buttons, steps, initial: { x, z, vx, vz },
     islands: [], limit: 531, hitScenery() {}, hitRoadside() {}, storeSetting() {},
   });
   for (const file of ["math", "graphics/coupe", "fleet", "physics"]) {
@@ -18,6 +18,7 @@ function drive(map, { x = 0, z = 0, vx = 0, vz = 0, buttons = {}, steps = 240, r
   }
   return vm.runInContext(
     `worldId = map;
+    setup[modelId][5] = diff;
     reset();
     Object.assign(car, initial);
     keys = buttons;
@@ -63,4 +64,13 @@ test("one side on the shoulder loses less speed than four tires off the road", (
 test("Tokyo ignores landscape masks and retains its previous acceleration", () => {
   const p = drive(0, { buttons: { KeyW: true }, runoff: () => assert.fail("unexpected mask read") });
   assert.ok(Math.abs(p.speed * 3.6 - 79.83) < 0.01);
+});
+
+test("locking the rear axle helps when only one driven wheel is on grass", () => {
+  function speed(diff, runoff) {
+    return drive(2, { diff, runoff, buttons: { KeyW: true } }).speed;
+  }
+  const split = (x) => Number(x > 0);
+  assert.ok(speed(0, split) < speed(1, split) && speed(1, split) < speed(2, split));
+  assert.equal(speed(0, () => 0), speed(2, () => 0));
 });
