@@ -346,5 +346,5 @@ function makeTowns(flush, shade) {
     }
     flush(group.x, group.z, 88);
   }
-  return townAtlas(styles);
+  return styles;
 }

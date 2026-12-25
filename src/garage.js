@@ -119,13 +119,26 @@ function openLocations() {
       " км</small>";
     trackGraphic(b.querySelector("canvas"), i);
     b.disabled = guest;
-    b.onclick = () => {
-      closeSheet();
-      if (worldId !== i) {
-        endRace();
-        useWorld(i);
-        sendState();
+    if (!guest && i && i !== worldId) {
+      b.onpointerenter = b.onfocus = () => {
+        if (!b.disabled) prepareMap(i);
+      };
+    }
+    b.onclick = async () => {
+      if (worldId === i) return closeSheet();
+      let prepared = null;
+      if (i) {
+        const job = prepareMap(i);
+        for (const button of $("destinations").children) button.disabled = true;
+        txt("locHelp", "Загрузка · " + loc.name);
+        prepared = await job.ready;
+        if (job !== mapJob) return;
       }
+      closeSheet();
+      if (netUp && netRole === 1) return;
+      endRace();
+      useWorld(i, true, prepared);
+      sendState();
     };
     $("destinations").append(b);
   });

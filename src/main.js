@@ -35,6 +35,7 @@ function animate(now) {
   }
   requestAnimationFrame(animate);
 }
+initBuffers();
 textures();
 cityscape();
 arena();

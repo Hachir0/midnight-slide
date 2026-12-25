@@ -16,60 +16,86 @@ function resize() {
   small = target(max(1, w >> 2), max(1, h >> 2));
   smallB = target(small.w, small.h);
 }
-let bodyMat,
-  wheels = [],
-  baseMat,
+// Each driver keeps separate output buffers so the peer cannot overwrite our pose.
+function makePose() {
+  return {
+    base: tr(),
+    body: tr(),
+    tires: [[], []],
+    wheels: [tr(), tr(), tr(), tr()],
+    lights: Array.from({ length: 6 }, (_, i) =>
+      i % 3 === 2 ? [0, 0, 0, 0.47, 0.84, 1, 0, 0] : [0, 0, 0, 1, 0.015, 0.04, 0, 0],
+    ),
+  };
+}
+const localPose = makePose(),
+  peerPose = makePose(),
+  { body: bodyMat, wheels } = localPose,
   carLights = [],
   coneMatrices = [],
-  smokeData = [],
-  skidBuffer,
-  skidMesh;
-function vehiclePose(p) {
-  baseMat = mat(tr(p.x, 0, p.z), ry(-p.yaw));
-  bodyMat = mat(baseMat, mat(tr(0, 0.378, 0), mat(rx(p.pitch), mat(rz(p.roll), tr(0, -0.378, 0)))));
-  wheels = [];
-  carLights = [];
-  const family = p === car ? modelId : floor((p.style || 0) / 27);
-  for (let s of [-1, 1]) {
-    for (let z of axles) {
-      let m = mat(
-        baseMat,
-        mat(
-          tr(s * ((z < 0 ? 0.884 : 0.905) + (jdm[family]?.track || 0)), hub, z),
-          mat(ry(z < 0 ? -p.turn : 0), rx(z < 0 ? p.spin : p.rear)),
-        ),
-      );
-      if (s < 0) m = mat(m, ry(PI));
-      wheels.push(m);
+  pivotUp = tr(0, 0.378, 0),
+  pivotDown = tr(0, -0.378, 0),
+  leftWheel = ry(PI),
+  poseA = tr(),
+  poseB = tr(),
+  tailHeights = [0.79, 0.815, 0, 0, 0.76];
+let skidBuffer, skidMesh;
+// tr(x,y,z) * ry(yaw) * rx(pitch), written into an existing affine matrix.
+function placeModel(x, y, z, yaw, pitch, out) {
+  const cy = cos(yaw), sy = sin(yaw), cx = cos(pitch), sx = sin(pitch);
+  out[0] = cy;
+  out[1] = 0;
+  out[2] = -sy;
+  out[4] = sy * sx;
+  out[5] = cx;
+  out[6] = cy * sx;
+  out[8] = sy * cx;
+  out[9] = -sx;
+  out[10] = cy * cx;
+  out[12] = x;
+  out[13] = y;
+  out[14] = z;
+}
+function vehiclePose(p, pose) {
+  const { base, body, wheels, lights } = pose;
+  placeModel(p.x, 0, p.z, -p.yaw, 0, base);
+  mat(rz(p.roll), pivotDown, poseA);
+  mat(rx(p.pitch), poseA, poseB);
+  mat(pivotUp, poseB, poseA);
+  mat(base, poseA, body);
+  const family = p === car ? modelId : floor((p.style || 0) / 27),
+    track = jdm[family]?.track || 0,
+    tailHeight = jdm[family]?.lights ?? tailHeights[family];
+  let wheel = 0, light = 0;
+  for (let s = -1; s <= 1; s += 2) {
+    for (const z of axles) {
+      const x = s * ((z < 0 ? 0.884 : 0.905) + track);
+      placeModel(x, hub, z, z < 0 ? -p.turn : 0, z < 0 ? p.spin : p.rear, poseA);
+      mat(base, poseA, s < 0 ? poseB : wheels[wheel]);
+      if (s < 0) mat(poseB, leftWheel, wheels[wheel]);
+      wheel++;
     }
-    for (let i = 0; i < 2; i++)
-      carLights.push([
-        ...transform(bodyMat, [
-          s * (0.49 + i * 0.268),
-          jdm[family]?.lights ?? [0.79, 0.815, 0, 0, 0.76][family],
-          2.439,
-        ]),
-        1,
-        0.015,
-        0.04,
-        (family ? 0.84 : 1.13) + p.brake * 0.48,
-        (family ? 0.51 : 0.86) + p.brake * 0.45,
-      ]);
-    carLights.push([
-      ...transform(bodyMat, [s * 0.684, 0.65, -2.46]),
-      0.47,
-      0.84,
-      1,
-      family ? 1.19 : 1.91,
-      family ? 0.74 : 1.3,
-    ]);
+    for (let i = 0; i < 2; i++) {
+      const tail = lights[light++];
+      transformPoint(body, s * (0.49 + i * 0.268), tailHeight, 2.439, tail);
+      tail[6] = (family ? 0.84 : 1.13) + p.brake * 0.48;
+      tail[7] = (family ? 0.51 : 0.86) + p.brake * 0.45;
+    }
+    const head = lights[light++];
+    transformPoint(body, s * 0.684, 0.65, -2.46, head);
+    head[6] = family ? 1.19 : 1.91;
+    head[7] = family ? 0.74 : 1.3;
   }
+  carLights.push(...lights);
 }
 function transforms() {
-  vehiclePose(car);
-  coneMatrices = cones.map((c) =>
-    mat(tr(c.x, 0.16 * sin(c.a), c.z), mat(ry(atan2(c.vx, c.vz)), rx(c.a))),
-  );
+  carLights.length = 0;
+  vehiclePose(car, localPose);
+  coneMatrices.length = cones.length;
+  for (let i = 0; i < cones.length; i++) {
+    const c = cones[i];
+    placeModel(c.x, 0.16 * sin(c.a), c.z, atan2(c.vx, c.vz), c.a, coneMatrices[i] ??= tr());
+  }
 }
 let puff = 0,
   markCount = 0,
@@ -95,51 +121,70 @@ function addMark(a, b) {
   markCount = min(markCount + 1, 1900);
   skidMesh = { b: skidBuffer, count: markCount * 6 };
 }
+// Keep the current tire positions separate from the last pair painted on the road.
+function tireMarks(pose, previous, spacing, maxGap = Infinity) {
+  const [left, right] = pose.tires;
+  transformPoint(pose.base, -0.895, 0.022, 1.39, left);
+  transformPoint(pose.base, 0.895, 0.022, 1.39, right);
+  if (previous) {
+    const p = previous[0],
+      distance = hypot(p[0] - left[0], p[1] - left[1], p[2] - left[2]);
+    if (distance <= spacing) return previous;
+    if (distance < maxGap) {
+      addMark(p, left);
+      addMark(previous[1], right);
+    }
+  } else previous = [[], []];
+  for (let i = 0; i < 2; i++)
+    for (let j = 0; j < 3; j++) previous[i][j] = pose.tires[i][j];
+  return previous;
+}
+
+// Active particles occupy the front of the pool. Reuse expired slots in emission order.
+const smoke = [], smokeData = [];
+function emitSmoke(tires, velocity, intensity) {
+  for (const pt of tires) {
+    const s = (smoke[smokeCount++] ??= { point: new Array(8) });
+    s.point[0] = pt[0];
+    s.point[1] = 0.23;
+    s.point[2] = pt[2];
+    s.vx = rnd(-1, 1) + velocity.vx * 0.12;
+    s.vz = rnd(-1, 1) + velocity.vz * 0.12;
+    s.life = 0;
+    s.f = intensity;
+  }
+}
 function effects(dt) {
-  let p = car,
-    f = p.scrub * (1 - 0.28 * p.pan);
+  const f = car.scrub * (1 - 0.28 * car.pan);
   puff += dt;
   if (f > 0.04) {
-    let u = [-1, 1].map((s) => transform(baseMat, [s * 0.895, 0.022, 1.39]));
-    if (!skidPrev || hypot(...sub(skidPrev[0], u[0])) > 0.23) {
-      if (!skids.length) markCount = markIndex = 0;
-      if (skidPrev) for (let i = 0; i < 2; i++) addMark(skidPrev[i], u[i]);
-      skidPrev = u;
-    }
+    if (!skids.length) markCount = markIndex = 0;
+    skidPrev = tireMarks(localPose, skidPrev, 0.23);
     if (puff > 1 / 55) {
       puff = 0;
-      for (let pt of u)
-        smoke.push({
-          x: pt[0],
-          y: 0.23,
-          z: pt[2],
-          vx: rnd(-1, 1) + p.vx * 0.12,
-          vz: rnd(-1, 1) + p.vz * 0.12,
-          life: 0,
-          f,
-        });
+      emitSmoke(localPose.tires, car, f);
     }
   } else skidPrev = null;
-  smokeData = [];
-  for (let s of smoke) {
+  const snow = worldId === 1;
+  let alive = 0;
+  for (let i = 0; i < smokeCount; i++) {
+    const s = smoke[i];
     s.life += dt;
-    let a = s.life / 1.53;
-    s.x += s.vx * dt;
-    s.y += dt * (0.65 + a * 0.25);
-    s.z += s.vz * dt;
-    if (a < 1)
-      smokeData.push([
-        s.x,
-        s.y,
-        s.z,
-        (worldId === 1 ? 0.93 : 0.73) + 0.22 * exp(-a * 11),
-        (worldId === 1 ? 0.97 : 0.75) - 0.25 * exp(-a * 9),
-        (worldId === 1 ? 1 : 0.88) - 0.33 * exp(-a * 9),
-        1.22 + 3.28 * a,
-        s.f * (worldId === 1 ? 1.26 : 0.84) * (1 - a) ** 1.58,
-      ]);
+    if (s.life >= 1.53) continue;
+    const a = s.life / 1.53, point = s.point;
+    point[0] += s.vx * dt;
+    point[1] += dt * (0.65 + a * 0.25);
+    point[2] += s.vz * dt;
+    point[3] = (snow ? 0.93 : 0.73) + 0.22 * exp(-a * 11);
+    point[4] = (snow ? 0.97 : 0.75) - 0.25 * exp(-a * 9);
+    point[5] = (snow ? 1 : 0.88) - 0.33 * exp(-a * 9);
+    point[6] = 1.22 + 3.28 * a;
+    point[7] = s.f * (snow ? 1.26 : 0.84) * (1 - a) ** 1.58;
+    smoke[i] = smoke[alive];
+    smoke[alive] = s;
+    smokeData[alive++] = point;
   }
-  smoke = smoke.filter((s) => s.life < 1.53);
+  smokeCount = alive;
 }
 function worldPass(cam, b, mirror) {
   bind(b);
@@ -193,7 +238,7 @@ function worldPass(cam, b, mirror) {
   if (!worldId) points(cam, cityLights, true, b.h);
   points(cam, carLights, true, b.h);
   if (!mirror) {
-    points(cam, smokeData, false, b.h);
+    points(cam, smokeData, false, b.h, smokeCount);
     snowfall(cam, b.h);
   }
 }

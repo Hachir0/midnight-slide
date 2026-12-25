@@ -342,6 +342,7 @@ function town() {
   box(0, 9.13, 184, 39, 4.75, 0.71, deep);
   box(0, 7, 184.41, 39, 0.2, 0.13, blue, 1);
   civic = makeMesh();
+  rebuildCollisionGrid();
   clearArcs();
 }
 function blocksPass() {
@@ -366,12 +367,57 @@ function visibleStreets(cam) {
   }
   streetsVisible.sort((u, v) => hypot(u.x - a, u.z - b) - hypot(v.x - a, v.z - b));
 }
-function hitBuildings(x, z, offset) {
-  for (let [a, b, w, d] of blocks) {
-    if (abs(x - a) > w + 1.1 || abs(z - b) > d + 1.1) continue;
+// Expand static footprints by the radius of the car probes. Breakable objects
+// use the full vehicle reach because they are tested against its center.
+// A single cell lookup then preserves the original order without duplicates.
+const probePadding = 1.1,
+  roadsideReach = 3.3,
+  cellSize = 16,
+  cellsAcross = Math.ceil((2 * limit) / cellSize),
+  cellIndex = (v) => clamp(floor((v + limit) / cellSize), 0, cellsAcross - 1);
+let collisionGrid;
+function rebuildCollisionGrid(roadside = null) {
+  const cells = new Array(cellsAcross * cellsAcross);
+  function insert(kind, shape, x, z, w, d) {
+    const right = cellIndex(x + w), bottom = cellIndex(z + d);
+    for (let j = cellIndex(z - d); j <= bottom; j++) {
+      for (let i = cellIndex(x - w); i <= right; i++) {
+        const cell = (cells[j * cellsAcross + i] ??= { blocks: [], islands: [], items: [] });
+        cell[kind].push(shape);
+      }
+    }
+  }
+  for (const b of blocks) insert("blocks", b, b[0], b[1], b[2] + probePadding, b[3] + probePadding);
+  for (const c of islands) insert("islands", c, c[0], c[1], c[2] + probePadding, c[2] + probePadding);
+  if (roadside)
+    for (const item of roadside.items)
+      insert("items", item, item.x, item.z, roadsideReach, roadsideReach);
+  collisionGrid = { cells, roadside, blockCount: blocks.length, islandCount: islands.length };
+}
+function collisionCell(x, z) {
+  if (
+    !collisionGrid ||
+    collisionGrid.blockCount !== blocks.length ||
+    collisionGrid.islandCount !== islands.length
+  )
+    rebuildCollisionGrid(collisionGrid?.roadside);
+  return collisionGrid.cells[cellIndex(z) * cellsAcross + cellIndex(x)];
+}
+function hitScenery(x, z, offset) {
+  const cell = collisionCell(x, z);
+  if (!cell) return;
+  for (let [a, b, w, d] of cell.blocks) {
+    if (abs(x - a) > w + probePadding || abs(z - b) > d + probePadding) continue;
     let dx = x - clamp(x, a - w, a + w),
       dz = z - clamp(z, b - d, b + d),
       r = hypot(dx, dz);
     if (r > 0 && r < 1.035) hit(dx / r, dz / r, 1.035 - r, offset);
+  }
+  for (let [a, b, r] of cell.islands) {
+    let dx = x - a,
+      dz = z - b;
+    if (abs(dx) > r + probePadding || abs(dz) > r + probePadding) continue;
+    let d = hypot(dx, dz) || 0.01;
+    if (d < r + 1.037) hit(dx / d, dz / d, r + 1.037 - d, offset);
   }
 }

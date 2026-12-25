@@ -15,7 +15,6 @@ function town(worldId) {
   }
   return vm.runInContext(`
     let local = id;
-    townAtlas = () => {};
     makeTowns(() => {}, () => {});
     const site = townLandmark(townSites());
     const landmark = mat(tr(site.x, 0, site.z), ry(-site.yaw));

@@ -122,38 +122,17 @@ function updatePeer(dt, now) {
   p.spin -= (dt * speed) / hub;
   p.rear -= dt * (speed / hub + v.scrub * 45);
   if (hypot(p.x - car.x, p.z - car.z) > 325) return;
-  let prevBase = baseMat,
-    prevBody = bodyMat,
-    prevW = wheels,
-    prevLight = carLights;
-  vehiclePose(p);
-  peerModel = { body: bodyMat, wheels, paint: p.paint, parts: vehicleMesh(p.style, 1) };
+  vehiclePose(p, peerPose);
+  peerPose.paint = p.paint;
+  peerPose.parts = vehicleMesh(p.style, 1);
+  peerModel = peerPose;
   if (age < 0.4 && p.scrub > 0.14) {
-    let u = [-1, 1].map((side) => transform(baseMat, [side * 0.895, 0.022, 1.39]));
-    if (!peerSkid || hypot(...sub(peerSkid[0], u[0])) > 0.28) {
-      if (peerSkid && hypot(...sub(peerSkid[0], u[0])) < 4)
-        for (let i = 0; i < 2; i++) addMark(peerSkid[i], u[i]);
-      peerSkid = u;
-    }
+    peerSkid = tireMarks(peerPose, peerSkid, 0.28, 4);
     if (now - peerSmokeAt > 24) {
       peerSmokeAt = now;
-      for (let pt of u)
-        smoke.push({
-          x: pt[0],
-          y: 0.23,
-          z: pt[2],
-          vx: rnd(-1, 1) + v.vx * 0.12,
-          vz: rnd(-1, 1) + v.vz * 0.12,
-          life: 0,
-          f: p.scrub * 0.82,
-        });
+      emitSmoke(peerPose.tires, v, p.scrub * 0.82);
     }
   } else peerSkid = null;
-  prevLight.push(...carLights);
-  carLights = prevLight;
-  baseMat = prevBase;
-  bodyMat = prevBody;
-  wheels = prevW;
 }
 function drawPeer() {
   if (!peerModel) return;

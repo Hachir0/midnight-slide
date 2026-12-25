@@ -12,6 +12,7 @@ function setup(worldId, links = [], sites = []) {
   const calls = [], deleted = [], hits = [], messages = [];
   const context = vm.createContext({
     worldId,
+    islands: [],
     roadWidth: 15.5,
     routes: { [worldId]: { samples } },
     streetPlans: { [worldId]: { links } },
@@ -30,7 +31,7 @@ function setup(worldId, links = [], sites = []) {
     kick: 0,
     box() { context.verts.length += 36 * 12; },
     tube() { context.verts.length += 60 * 12; },
-    makeMesh() {
+    packMesh() {
       const count = context.verts.length / 12;
       context.verts = [];
       return { b: {}, count };
@@ -38,11 +39,12 @@ function setup(worldId, links = [], sites = []) {
     verts: [],
     landscape: {},
   });
-  for (const file of ["math", "world/roadside"]) {
+  for (const file of ["math", "world/city", "world/roadside"]) {
     const filename = path.join(__dirname, "..", "src", file + ".js");
     vm.runInContext(fs.readFileSync(filename, "utf8"), context, { filename });
   }
   vm.runInContext("let local = id; landscape.roadside = makeRoadside()", context);
+  context.rebuildCollisionGrid(context.landscape.roadside);
   return {
     ...context.landscape.roadside,
     calls, deleted, hits, messages,

@@ -171,7 +171,7 @@ function runoff(x, z) {
   if (ax < 0 || ax >= 1066 || az < 0 || az >= 1066) return 1;
   return 1 - landscape.roadMask[az * 1066 + ax] / 255;
 }
-function useWorld(i, remember = true) {
+function useWorld(i, remember = true, prepared = null) {
   if (!locationsData[i] || i === worldId) return;
   hideMap();
   resetView();
@@ -201,16 +201,16 @@ function useWorld(i, remember = true) {
     });
     for (const stop of streetPlans[i].stops) addStop(...stop);
     const saved = seed;
-    seed = 1209 + worldId * 71;
-    landscape = makeLandscape();
+    seed = landscapeSeed(worldId);
+    landscape = makeLandscape(prepared);
     seed = saved;
   }
   if (remember) storeSetting("world", worldId);
+  rebuildCollisionGrid(landscape?.roadside);
   reset();
   if (worldId || mode === "play" || !$("hud").hidden) spawnPoint();
   markCount = markIndex = 0;
   peerModel = peerSkid = latest = otherCar = null;
-  smokeData = [];
   initNavigator();
   refreshMenu();
   focusGame();

@@ -86,13 +86,14 @@ function makeRoadside() {
     }
   }
   local = id;
-  const mesh = makeMesh(),
+  const mesh = packMesh(),
     parts = winter ? post.concat(snowman) : post;
   for (const part of parts) {
     part.build();
-    part.mesh = makeMesh();
+    part.mesh = packMesh();
+    delete part.build; // Only data can be transferred from the map worker.
   }
-  return { mesh, parts, items };
+  return { mesh, parts, items, fallen: [] };
 }
 
 function freeRoadside() {
@@ -102,31 +103,38 @@ function freeRoadside() {
 }
 
 function hitRoadside(p, dt) {
-  const c = cos(p.yaw),
-    s = sin(p.yaw);
-  for (const item of landscape.roadside.items) {
-    const dx = item.x - p.x,
-      dz = item.z - p.z;
-    if (item.flight) {
-      const flight = item.flight;
-      flight.age += dt;
-      if (flight.age > 12 && dx * dx + dz * dz > 50 * 50) item.flight = null;
-      if (flight.age > 5) continue;
-      for (const part of flight.pieces) {
-        part.x += sin(part.dir) * part.speed * dt;
-        part.z += cos(part.dir) * part.speed * dt;
-        part.speed *= 1 - dt * 1.65;
-        part.vy -= 14 * dt;
-        part.y += part.vy * dt;
-        if (part.y < part.radius) {
-          part.y = part.radius;
-          part.vy = part.vy < -1 ? -part.vy * 0.35 : 0;
-        }
-        part.roll = item.snowy ? part.roll + part.speed * dt / part.radius : min(PI / 2, part.roll + 7 * dt);
-      }
+  // Debris keeps moving and can respawn even after the car leaves its cell.
+  const { fallen } = landscape.roadside;
+  for (let i = fallen.length - 1; i >= 0; i--) {
+    const item = fallen[i], flight = item.flight;
+    flight.age += dt;
+    if (flight.age > 12 && (item.x - p.x) ** 2 + (item.z - p.z) ** 2 > 50 * 50) {
+      item.flight = null;
+      fallen.splice(i, 1);
       continue;
     }
-    if (abs(dx) > 3.3 || abs(dz) > 3.3) continue;
+    if (flight.age > 5) continue;
+    for (const part of flight.pieces) {
+      part.x += sin(part.dir) * part.speed * dt;
+      part.z += cos(part.dir) * part.speed * dt;
+      part.speed *= 1 - dt * 1.65;
+      part.vy -= 14 * dt;
+      part.y += part.vy * dt;
+      if (part.y < part.radius) {
+        part.y = part.radius;
+        part.vy = part.vy < -1 ? -part.vy * 0.35 : 0;
+      }
+      part.roll = item.snowy ? part.roll + part.speed * dt / part.radius : min(PI / 2, part.roll + 7 * dt);
+    }
+  }
+
+  const items = collisionCell(p.x, p.z)?.items;
+  if (!items?.length) return;
+  const c = cos(p.yaw), s = sin(p.yaw);
+  for (const item of items) {
+    if (item.flight) continue;
+    const dx = item.x - p.x, dz = item.z - p.z;
+    if (abs(dx) > roadsideReach || abs(dz) > roadsideReach) continue;
     // Closest point on the oriented car footprint, including glancing hits.
     const across = max(0, abs(dx * c + dz * s) - 0.98),
       along = max(0, abs(dx * s - dz * c) - 2.37);
@@ -147,6 +155,7 @@ function hitRoadside(p, dt) {
         roll: 0,
       })),
     };
+    fallen.push(item);
     const retained = item.snowy ? 0.975 : 0.95;
     p.vx *= retained;
     p.vz *= retained;
@@ -157,7 +166,7 @@ function hitRoadside(p, dt) {
 }
 
 function drawRoadside(cam) {
-  const { items, mesh } = landscape.roadside;
+  const { items, mesh, fallen } = landscape.roadside;
   world.m("model", id);
   attrib(mesh.b, 4);
   let start = 0;
@@ -169,8 +178,8 @@ function drawRoadside(cam) {
     start = item.end;
   }
   if (mesh.count > start) gl.drawArrays(gl.TRIANGLES, start, mesh.count - start);
-  for (const item of items) {
-    if (!item.flight || hypot(item.x - cam.eye[0], item.z - cam.eye[2]) > 120) continue;
+  for (const item of fallen) {
+    if (hypot(item.x - cam.eye[0], item.z - cam.eye[2]) > 120) continue;
     for (const part of item.flight.pieces) {
       const roll = mat(ry(part.dir), mat(rx(part.roll), ry(item.angle - part.dir)));
       draw(part.mesh, mat(tr(part.x, part.y, part.z), roll));

@@ -86,8 +86,8 @@ function noiseTex(mist = false) {
   c.putImageData(im, 0, 0);
   return upload(c.canvas);
 }
-let noise = noiseTex(),
-  cloud = noiseTex(true),
+let noise,
+  cloud,
   atlas,
   road,
   env,
@@ -152,13 +152,19 @@ function tube(a, b, r, c, k = 0, sides = 8, r2 = r, caps = true) {
     [n, x, y] = [m, p, q];
   }
 }
-function makeMesh() {
-  let b = gl.createBuffer(),
-    count = verts.length / 12;
-  gl.bindBuffer(gl.ARRAY_BUFFER, b);
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.STATIC_DRAW);
+function packMesh() {
+  const data = new Float32Array(verts);
   verts = [];
-  return { b, count };
+  return data;
+}
+function uploadMesh(data) {
+  const b = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, b);
+  gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+  return { b, count: data.length / 12 };
+}
+function makeMesh() {
+  return uploadMesh(packMesh());
 }
 function attrib(b, n, size = 3) {
   gl.bindBuffer(gl.ARRAY_BUFFER, b);
@@ -174,25 +180,30 @@ function draw(mesh, m = id) {
   attrib(mesh.b, 4);
   gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
 }
-let pointsBuffer = gl.createBuffer();
-function points(cam, arr, glowing, height) {
-  if (!arr.length) return;
+let pointsBuffer, pointData = new Float32Array(0);
+function initBuffers() {
+  noise = noiseTex();
+  cloud = noiseTex(true);
+  pointsBuffer = gl.createBuffer();
+}
+function points(cam, arr, glowing, height, count = arr.length) {
+  if (!count) return;
   fx.use();
   fx.m("vp", cam.vp);
   fx.tex("cloud", 0, cloud);
   fx.f("glow", glowing ? 1 : 0);
-  let data = new Float32Array(arr.length * 9);
-  for (let i = 0; i < arr.length; i++) {
-    let p = arr[i];
-    data.set(p, i * 9);
-    data[i * 9 + 8] = (height * 0.5) / cam.sy;
+  const size = (height * 0.5) / cam.sy;
+  if (pointData.length < count * 9) pointData = new Float32Array(max(count * 9, pointData.length * 2));
+  for (let i = 0; i < count; i++) {
+    pointData.set(arr[i], i * 9);
+    pointData[i * 9 + 8] = size;
   }
   attrib(pointsBuffer, 3);
-  gl.bufferData(gl.ARRAY_BUFFER, data, gl.STREAM_DRAW);
+  gl.bufferData(gl.ARRAY_BUFFER, pointData, gl.STREAM_DRAW, 0, count * 9);
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.SRC_ALPHA, glowing ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA);
   gl.depthMask(false);
-  gl.drawArrays(gl.POINTS, 0, arr.length);
+  gl.drawArrays(gl.POINTS, 0, count);
   gl.depthMask(true);
   gl.disable(gl.BLEND);
 }

@@ -10,7 +10,7 @@ const vm = require("node:vm");
 function drive(map, { x = 0, z = 0, vx = 0, vz = 0, buttons = {}, steps = 240, runoff = () => 0 }) {
   const context = vm.createContext({
     runoff, map, buttons, steps, initial: { x, z, vx, vz },
-    islands: [], limit: 531, hitBuildings() {}, hitRoadside() {}, storeSetting() {},
+    islands: [], limit: 531, hitScenery() {}, hitRoadside() {}, storeSetting() {},
   });
   for (const file of ["math", "graphics/coupe", "fleet", "physics"]) {
     const filename = path.join(__dirname, "..", "src", file + ".js");

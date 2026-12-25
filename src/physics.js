@@ -9,7 +9,7 @@ let car,
   record = 0,
   chainTime,
   multi,
-  smoke,
+  smokeCount,
   skids,
   skidPrev,
   camYaw,
@@ -22,23 +22,28 @@ let car,
   flash = 0,
   toast = "",
   toastTime = 0;
-let arcs = [],
-  arcLeader = null,
+const arcTargets = [],
+  arcs = [];
+let arcLeader = null,
   arcAmount = 0,
   wallTimer = 0;
 function clearArcs() {
-  arcs = islands.map(() => 0);
+  // Trees and poles are too small to award a drift lap.
+  arcTargets.length = 0;
+  for (const island of islands) if (island[2] >= 1) arcTargets.push(island);
+  arcs.length = arcTargets.length;
+  arcs.fill(0);
   arcLeader = null;
   arcAmount = 0;
 }
 function updateArcs(p, dt) {
   let furthest = 0;
-  for (let i = 0; i < islands.length; i++) {
-    let [x, z, r] = islands[i],
+  for (let i = 0; i < arcTargets.length; i++) {
+    let [x, z, r] = arcTargets[i],
       dx = p.x - x,
       dz = p.z - z,
       dist = hypot(dx, dz);
-    if (r < 1 || dist > r + 39) {
+    if (dist > r + 39) {
       arcs[i] = 0;
       continue;
     }
@@ -52,7 +57,7 @@ function updateArcs(p, dt) {
     }
     if (abs(arcs[i]) > furthest) {
       furthest = abs(arcs[i]);
-      arcLeader = islands[i];
+      arcLeader = arcTargets[i];
     }
   }
   arcAmount = furthest / T;
@@ -99,7 +104,7 @@ function reset() {
   camYaw = 0;
   combo = total = chainTime = kick = side = transition = flash = toastTime = 0;
   multi = 1;
-  smoke = [];
+  smokeCount = 0;
   skids = [];
   skidPrev = null;
   keys = {};
@@ -294,14 +299,7 @@ function step(dt) {
       z = p.z + fz * offset;
     if (abs(x) > limit) hit(-Math.sign(x), 0, abs(x) - limit, offset);
     if (abs(z) > limit) hit(0, -Math.sign(z), abs(z) - limit, offset);
-    hitBuildings(x, z, offset);
-    for (let [a, b, r] of islands) {
-      let dx = x - a,
-        dz = z - b;
-      if (abs(dx) > r + 1.1 || abs(dz) > r + 1.1) continue;
-      let d = hypot(dx, dz) || 0.01;
-      if (d < r + 1.037) hit(dx / d, dz / d, r + 1.037 - d, offset);
-    }
+    hitScenery(x, z, offset);
   }
   if (worldId) hitRoadside(p, dt);
   for (let c of cones) {

@@ -35,6 +35,7 @@ function openSheet(id) {
 }
 function closeSheet() {
   if (!dialog) return;
+  if (dialog === "locations") cancelMapJob();
   $(dialog).hidden = true;
   dialog = null;
   mode = returnMode;

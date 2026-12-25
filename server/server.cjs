@@ -31,7 +31,7 @@ function listen(address, port, file, ready) {
       if (req.method === "GET" && route === "") {
         res.setHeader(
           "Content-Security-Policy",
-          "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src data:; base-uri 'none'; frame-ancestors 'none'",
+          "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; worker-src blob:; img-src data:; base-uri 'none'; frame-ancestors 'none'",
         );
         res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
         res.end(html);

@@ -29,18 +29,18 @@ function rnd(l = 0, h = 1) {
   seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
   return mix(l, h, seed / 4294967296);
 }
-const add = (a, b) => a.map((v, i) => v + b[i]),
-  sub = (a, b) => a.map((v, i) => v - b[i]),
-  mul = (a, f) => a.map((v) => v * f),
+const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]],
+  sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
+  mul = (a, f) => [a[0] * f, a[1] * f, a[2] * f],
   dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
-  unit = (a) => mul(a, 1 / (hypot(...a) || 1)),
+  unit = (a) => mul(a, 1 / (hypot(a[0], a[1], a[2]) || 1)),
   cross = ([x, y, z], [u, v, w]) => [y * w - z * v, z * u - x * w, x * v - y * u],
   up = [0, 1, 0],
   zero = [0, 0, 0],
-  rgb = (h) => [h >> 16, (h >> 8) & 255, h & 255].map((v) => v / 255),
+  rgb = (h) => [(h >> 16) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255],
   co = (c) => (typeof c === "number" ? rgb(c) : c);
-function mat(a, b) {
-  let v = [];
+// A reusable output must be distinct from both inputs.
+function mat(a, b, v = []) {
   for (let i = 0; i < 16; i++) {
     let x = i % 4,
       y = i - x;
@@ -53,8 +53,11 @@ const tr = (x = 0, y = 0, z = 0) => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z
   ry = (a) => [cos(a), 0, -sin(a), 0, 0, 1, 0, 0, sin(a), 0, cos(a), 0, 0, 0, 0, 1],
   rx = (a) => [1, 0, 0, 0, 0, cos(a), sin(a), 0, 0, -sin(a), cos(a), 0, 0, 0, 0, 1],
   rz = (a) => [cos(a), sin(a), 0, 0, -sin(a), cos(a), 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
-  transform = (m, p, w = 1) =>
-    [0, 1, 2].map((i) => m[i] * p[0] + m[4 + i] * p[1] + m[8 + i] * p[2] + m[12 + i] * w);
+  transform = (m, p, w = 1) => transformPoint(m, p[0], p[1], p[2], [0, 0, 0], w);
+function transformPoint(m, x, y, z, out, w = 1) {
+  for (let i = 0; i < 3; i++) out[i] = m[i] * x + m[4 + i] * y + m[8 + i] * z + m[12 + i] * w;
+  return out;
+}
 function camera(eye, dir, top, fy, aspect, shift = 0, landscapeView = false) {
   // The outer mountain ring needs a 2 km far plane. Move the near plane to
   // 20 cm for better depth precision on signs and facades in those worlds.

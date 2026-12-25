@@ -35,62 +35,23 @@ function roadStrip(nodes) {
   return { data, gantry };
 }
 
-function makeLandscape() {
+// CPU-only geometry. The worker and the synchronous fallback run this same generator.
+function landscapeGeometry() {
   const snow = worldId === 1,
     sea = worldId === 2,
     route = routes[worldId],
-    chunks = [];
+    chunks = [],
+    shadows = [];
   const { data, gantry } = roadStrip(locationsData[worldId].nodes),
-    links = sideStreetMesh(),
-    strip = { b: gl.createBuffer(), count: data.length / 4, sideCount: links.length / 4 };
-  gl.bindBuffer(gl.ARRAY_BUFFER, strip.b);
-  gl.bufferData(gl.ARRAY_BUFFER, data.byteLength + links.byteLength, gl.STATIC_DRAW);
-  gl.bufferSubData(gl.ARRAY_BUFFER, 0, data);
-  gl.bufferSubData(gl.ARRAY_BUFFER, data.byteLength, links);
-
-  // R is the union of all drivable strips, G counts overlaps, B stores shadows.
-  const c = sheet(3072);
-  c.scale(3072 / 1066, 3072 / 1066);
-  c.translate(533, 533);
-  c.fillStyle = "#000";
-  c.fillRect(-533, -533, 1066, 1066);
-  c.lineJoin = c.lineCap = "round";
-  streetPath(c);
-  function trace(width, color) {
-    c.lineWidth = width;
-    c.strokeStyle = color;
-    c.stroke();
-  }
-  trace(roadWidth + 2.5, "#740000");
-  trace(roadWidth, "#ff0000");
-  const low = sheet(1066);
-  low.drawImage(c.canvas, 0, 0, 1066, 1066);
-  const rgba = low.getImageData(0, 0, 1066, 1066).data;
-  const roadMask = new Uint8Array(1066 ** 2);
-  for (let i = 0; i < roadMask.length; i++) roadMask[i] = rgba[4 * i];
-  // Count the closed circuit once, even where its first and last strokes meet.
-  c.globalCompositeOperation = "lighten";
-  routePath(c);
-  trace(roadWidth + 6, "#006000");
-  // Suppress paint and kerbs only where separate roads overlap.
-  c.globalCompositeOperation = "lighter";
-  for (const [x, z, u, v] of streetPlans[worldId].links) {
-    c.beginPath();
-    c.moveTo(x, z);
-    c.lineTo(u, v);
-    trace(roadWidth + 6, "#006000");
-  }
+    links = sideStreetMesh();
   function shade(x, z, r, d, h = 0) {
-    c.fillStyle = "rgba(0,0,255,.52)";
-    c.beginPath();
-    c.ellipse(x - h * 0.29, z + h * 0.22, r, d + h * 0.34, 0.78, 0, T);
-    c.fill();
+    shadows.push([x, z, r, d, h]);
   }
   function flush(x, z, r = 160) {
-    if (verts.length) chunks.push({ x, z, r, mesh: makeMesh() });
+    if (verts.length) chunks.push({ x, z, r, mesh: packMesh() });
   }
   const sites = townSites();
-  const townTexture = makeTowns(flush, shade);
+  const styles = makeTowns(flush, shade);
   function nearTown(x, z, radius) {
     // Use the same radial clearance as townSites, including the corners of a lot.
     return sites.some((site) => hypot(site.x - x, site.z - z) < radius + 12);
@@ -406,8 +367,66 @@ function makeLandscape() {
       box(j * tile, 7.6 + n * 0.8, 0, tile, 0.8, 1.31, (j + n) % 2 ? 0xf6f7f9 : 0x182338, 1);
   local = id;
   flush(0, 0, 2000);
+  return { data, links, chunks, shadows, styles, roadside: makeRoadside() };
+}
+
+// Canvas rasterization and WebGL resources stay on the main thread.
+function makeLandscape(prepared) {
+  if (prepared) {
+    blocks.push(...prepared.blocks);
+    islands.push(...prepared.islands);
+  }
+  const { data, links, chunks, shadows, styles, roadside } = prepared || landscapeGeometry();
+  for (const chunk of chunks) chunk.mesh = uploadMesh(chunk.mesh);
+  roadside.mesh = uploadMesh(roadside.mesh);
+  for (const part of roadside.parts) part.mesh = uploadMesh(part.mesh);
+  const strip = { b: gl.createBuffer(), count: data.length / 4, sideCount: links.length / 4 };
+  gl.bindBuffer(gl.ARRAY_BUFFER, strip.b);
+  gl.bufferData(gl.ARRAY_BUFFER, data.byteLength + links.byteLength, gl.STATIC_DRAW);
+  gl.bufferSubData(gl.ARRAY_BUFFER, 0, data);
+  gl.bufferSubData(gl.ARRAY_BUFFER, data.byteLength, links);
+
+  // R is the union of all drivable strips, G counts overlaps, B stores shadows.
+  const c = sheet(3072);
+  c.scale(3072 / 1066, 3072 / 1066);
+  c.translate(533, 533);
+  c.fillStyle = "#000";
+  c.fillRect(-533, -533, 1066, 1066);
+  c.lineJoin = c.lineCap = "round";
+  streetPath(c);
+  function trace(width, color) {
+    c.lineWidth = width;
+    c.strokeStyle = color;
+    c.stroke();
+  }
+  trace(roadWidth + 2.5, "#740000");
+  trace(roadWidth, "#ff0000");
+  const low = sheet(1066);
+  low.drawImage(c.canvas, 0, 0, 1066, 1066);
+  const rgba = low.getImageData(0, 0, 1066, 1066).data;
+  const roadMask = new Uint8Array(1066 ** 2);
+  for (let i = 0; i < roadMask.length; i++) roadMask[i] = rgba[4 * i];
+  // Count the closed circuit once, even where its first and last strokes meet.
+  c.globalCompositeOperation = "lighten";
+  routePath(c);
+  trace(roadWidth + 6, "#006000");
+  // Suppress paint and kerbs only where separate roads overlap.
+  c.globalCompositeOperation = "lighter";
+  for (const [x, z, u, v] of streetPlans[worldId].links) {
+    c.beginPath();
+    c.moveTo(x, z);
+    c.lineTo(u, v);
+    trace(roadWidth + 6, "#006000");
+  }
+  c.fillStyle = "rgba(0,0,255,.52)";
+  for (const [x, z, r, d, h] of shadows) {
+    c.beginPath();
+    c.ellipse(x - h * 0.29, z + h * 0.22, r, d + h * 0.34, 0.78, 0, T);
+    c.fill();
+  }
+  const townTexture = townAtlas(styles);
   const wear = worldId === 3 ? upload(canyonWear()) : null;
-  return { texture: upload(c.canvas), townTexture, strip, chunks, roadMask, wear, roadside: makeRoadside() };
+  return { texture: upload(c.canvas), townTexture, strip, chunks, roadMask, wear, roadside };
 }
 function drawLandscape(cam) {
   world.tex("shops", 4, landscape.townTexture);
@@ -421,24 +440,16 @@ function drawLandscape(cam) {
   world.f("facade", 0);
   drawRoadside(cam);
 }
+const flakes = [];
 function snowfall(cam, height) {
   if (worldId !== 1) return;
-  let flakes = [],
-    [x, , z] = cam.eye;
+  const [x, , z] = cam.eye;
+  const mod = (a, m) => a - m * floor(a / m);
   for (let i = 0; i < 720; i++) {
-    const mod = (a, m) => a - m * floor(a / m);
-    let a = mod(i * 191.277 + time * 0.76 - x, 44) - 22,
-      b = mod(i * 97.321 + time * 0.48 - z, 44) - 22;
-    flakes.push([
-      x + a,
-      mod(i * 8.373 - time * (1.9 + (i % 3) * 0.45), 16),
-      z + b,
-      1,
-      1,
-      1,
-      0.056 + 0.013 * (i % 4),
-      0.84,
-    ]);
+    const flake = (flakes[i] ??= [0, 0, 0, 1, 1, 1, 0.056 + 0.013 * (i % 4), 0.84]);
+    flake[0] = x + (mod(i * 191.277 + time * 0.76 - x, 44) - 22);
+    flake[1] = mod(i * 8.373 - time * (1.9 + (i % 3) * 0.45), 16);
+    flake[2] = z + (mod(i * 97.321 + time * 0.48 - z, 44) - 22);
   }
   points(cam, flakes, false, height);
 }
