@@ -1,0 +1,612 @@
+/* Settings and garage share the same controls and focus states. */
+.gamePanel {
+  --line: #e5eeff22;
+  --secondary: #aab6cb;
+  --space: clamp(20px, 2.45vw, 36px);
+  --control: 36px;
+  --row-size: 53px;
+  display: flex;
+  flex-direction: column;
+  pointer-events: auto;
+  color: #f8faff;
+  border: 1px solid #d4e4ff2e;
+  border-radius: 20px;
+  background: linear-gradient(130deg, #141b2bf5, #0b101ef7 60%, #0d1323f5);
+  box-shadow:
+    0 24px 90px #0007,
+    inset 0 1px #ffffff08;
+  font:
+    500 15px/1.35 "Segoe UI",
+    Arial,
+    sans-serif;
+  max-height: 93vh;
+  overflow: hidden;
+}
+.panelScroll {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-width: thin;
+  scrollbar-color: #ffffff30 transparent;
+}
+.gamePanel button {
+  touch-action: pan-y;
+  transition:
+    background-color 0.17s,
+    border-color 0.17s,
+    color 0.17s,
+    scale 0.17s;
+}
+.gamePanel button:focus-visible {
+  outline-offset: 2px;
+}
+.gamePanel button:active {
+  scale: 0.97;
+}
+.gamePanel svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  pointer-events: none;
+}
+.panelHead,
+.panelTools,
+.panelHeading h2,
+.panelContext,
+.groupTitle,
+.preference,
+.panelActions,
+.toolButton,
+.mainAction,
+.quietAction,
+.stepper {
+  display: flex;
+  align-items: center;
+}
+.panelHead {
+  justify-content: space-between;
+  gap: 12px;
+  padding: 26px var(--space) 22px;
+}
+.panelHeading h2 {
+  margin: 0;
+  font:
+    400 38px/1.08 Impact,
+    "Arial Black",
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+}
+.panelHeading h2 span {
+  transform: skewX(-8deg);
+}
+.panelHeading .stripes {
+  margin: 0 17px 0 6px;
+  height: 25px;
+}
+.panelContext {
+  font-size: 13px;
+  font-weight: 500;
+  gap: 11px;
+  color: var(--secondary);
+  margin: 8px 0 0;
+}
+.panelContext span + span::before {
+  content: "/";
+  display: inline-block;
+  margin-right: 11px;
+  color: #77869e;
+}
+.panelTools {
+  gap: 8px;
+}
+.toolButton {
+  justify-content: center;
+  height: var(--control);
+  width: var(--control);
+  border-radius: 9px;
+  background-color: #ffffff06;
+  border: 1px solid #e8efff29;
+  color: #e7edf7;
+}
+.toolButton:hover,
+.toolButton[aria-pressed="true"],
+.quietAction:hover {
+  background-color: #d0ff360e;
+  color: var(--acid);
+  border-color: #d0ff3680;
+}
+.groupTitle {
+  margin: 0;
+  color: var(--acid);
+  font-size: 11px;
+  line-height: 1.4;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  gap: 10px;
+}
+.groupTitle svg {
+  width: 18px;
+  height: 18px;
+}
+.gamePanel kbd {
+  background: #d2e0ff0c;
+  color: #aab8cf;
+  border-color: #d5e5ff29;
+  border-radius: 4px;
+  font:
+    600 11px/1 "Segoe UI",
+    Arial,
+    sans-serif;
+  min-width: 20px;
+  height: 20px;
+  padding-inline: 4px;
+  vertical-align: middle;
+  margin-left: 5px;
+}
+.panelActions {
+  gap: 12px;
+  padding: 0 var(--space) 26px;
+}
+.mainAction,
+.quietAction {
+  font:
+    700 16px/1.1 "Segoe UI",
+    Arial,
+    sans-serif;
+  justify-content: center;
+  gap: 10px;
+  height: 54px;
+  border-radius: 10px;
+}
+.quietAction {
+  flex: 1;
+  background-color: #ffffff09;
+  border: 1px solid #dce8ff42;
+}
+.mainAction {
+  flex: 1.5;
+  background-color: var(--acid);
+  color: var(--ink);
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+}
+.mainAction::before {
+  content: "";
+  z-index: -1;
+  position: absolute;
+  inset: 0 0 0 56%;
+  background: repeating-linear-gradient(116deg, transparent 0 9px, #16200013 9px 17px);
+  mask-image: linear-gradient(90deg, transparent, black);
+}
+.mainAction:hover {
+  color: var(--ink);
+  background-color: #e0ff7c;
+}
+.mainAction svg {
+  width: 18px;
+  height: 18px;
+}
+.switch {
+  flex: none;
+  width: 40px;
+  height: 23px;
+  border-radius: 20px;
+  position: relative;
+  background-color: #41495a;
+  border: 1px solid #ffffff0d;
+}
+.switch::after {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #e2e8f3;
+  transition:
+    transform 0.18s,
+    background 0.18s;
+}
+.switch[aria-checked="true"] {
+  background-color: var(--acid);
+}
+.switch[aria-checked="true"]::after {
+  transform: translateX(17px);
+  background: #10141c;
+}
+.switch:hover {
+  box-shadow: 0 0 0 4px #ffffff0b;
+}
+.stepper {
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  overflow: hidden;
+  background-color: #ffffff06;
+}
+.stepper button {
+  display: grid;
+  align-items: center;
+  place-content: center;
+  height: 32px;
+  min-width: 31px;
+  color: #c3d0e3;
+}
+.stepper button:hover {
+  color: var(--acid);
+  background: #ffffff0b;
+}
+.stepper button:focus-visible {
+  outline-offset: -2px;
+  border-radius: 6px;
+}
+.stepper svg {
+  width: 16px;
+  height: 16px;
+}
+.stepper button:first-child svg {
+  transform: rotate(180deg);
+}
+.gamePanel input[type="range"] {
+  --rail: linear-gradient(to right, var(--acid) var(--filled), #40485b var(--filled));
+  accent-color: var(--acid);
+  appearance: none;
+  min-width: 0;
+  margin: 0;
+  height: 30px;
+  background: transparent;
+  touch-action: pan-y;
+  cursor: pointer;
+}
+.gamePanel input[type="range"]::-webkit-slider-runnable-track {
+  height: 5px;
+  border-radius: 6px;
+  background: var(--rail);
+}
+.gamePanel input[type="range"]::-moz-range-track {
+  height: 5px;
+  border-radius: 6px;
+  background: var(--rail);
+}
+.gamePanel input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  margin-top: -4.5px;
+  width: 14px;
+  height: 14px;
+  border: 0;
+  border-radius: 100%;
+  background: #f7fbff;
+  box-shadow: 0 1px 5px #0009;
+}
+.gamePanel input[type="range"]::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 0;
+  border-radius: 100%;
+  background: #f7fbff;
+}
+.gamePanel output {
+  color: var(--acid);
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  font-size: 14px;
+  text-align: right;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gamePanel {
+    animation: panelIn 0.18s ease-out backwards;
+  }
+  @keyframes panelIn {
+    from {
+      opacity: 0;
+      translate: 0 6px;
+    }
+  }
+}
+
+/* Pause and main-menu settings */
+#ui:has(#pause:not([hidden])) > :is(#menu, #hud) {
+  visibility: hidden;
+}
+#pause {
+  display: grid;
+  place-items: center;
+  backdrop-filter: blur(7px);
+  background: radial-gradient(ellipse at 50% 40%, #0308164f, #020619b0);
+}
+.pausePanel {
+  width: min(730px, 94vw);
+}
+.pausePanel .panelHead {
+  border-bottom: 1px solid var(--line);
+}
+.raceClock #pauseMode {
+  color: var(--acid);
+}
+.pausePanel .okIcon,
+.fromMenu .continueIcon {
+  display: none;
+}
+.fromMenu .okIcon {
+  display: block;
+}
+.pauseGrid,
+.pauseMeta {
+  --gap: clamp(18px, 2.1vw, 30px);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 24px 0 13px;
+  margin: 0 var(--space);
+}
+.pauseGrid section:first-child {
+  padding-right: var(--gap);
+  border-right: 1px solid var(--line);
+}
+.pauseGrid section + section {
+  padding-left: var(--gap);
+}
+.pauseGrid .groupTitle {
+  margin-bottom: 10px;
+}
+.preference {
+  justify-content: space-between;
+  min-height: var(--row-size);
+  gap: 10px;
+}
+.preference + .preference {
+  border-top: 1px solid var(--line);
+}
+.preference label {
+  cursor: pointer;
+}
+.preference .stepper button + button {
+  color: inherit;
+  font-size: 13px;
+  width: 117px;
+  display: grid;
+  grid-template-columns: 1fr 31px;
+  justify-items: center;
+}
+.preference .stepper button + button::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  transform: rotate(45deg);
+  border: solid #c3d0e3;
+  border-width: 1.5px 1.5px 0 0;
+}
+.preference .stepper button + button:hover {
+  color: var(--acid);
+}
+#volume {
+  flex: 1;
+  margin-left: 10px;
+}
+#volText {
+  min-width: 41px;
+}
+.pauseMeta {
+  padding: 16px 0 22px;
+  border-top: 1px solid var(--line);
+  align-items: center;
+  font-size: 14px;
+}
+.pauseMeta > * {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 33px;
+}
+#netOptions {
+  justify-self: start;
+}
+#netOptions.live {
+  color: #6eefff;
+}
+#netOptions .metaArrow {
+  width: 15px;
+  height: 15px;
+  color: var(--secondary);
+}
+.pauseMeta div {
+  justify-self: end;
+  color: var(--secondary);
+}
+#high {
+  color: white;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+#driftGuide {
+  font-size: 13px;
+  line-height: 1.42;
+  padding-bottom: 18px;
+}
+#driftGuide div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 3px 0;
+}
+#driftGuide p {
+  margin: 7px 0;
+}
+#returnSettings {
+  color: var(--acid);
+  font-weight: 600;
+  padding: 4px 0;
+}
+@media (max-width: 750px) {
+  .pausePanel {
+    --space: 20px;
+  }
+  .pauseGrid {
+    --gap: 17px;
+  }
+}
+@media (max-width: 670px) and (min-height: 500px) {
+  .pausePanel {
+    width: min(94vw, 435px);
+    --space: 19px;
+    --control: 32px;
+    --row-size: clamp(41px, 5.9vh, 52px);
+    font-size: 14px;
+  }
+  .pausePanel .panelHead {
+    padding-block: 18px;
+  }
+  .pausePanel .panelHeading h2 {
+    font-size: 28px;
+  }
+  .pausePanel .panelHeading .stripes {
+    display: none;
+  }
+  .pausePanel .panelContext {
+    font-size: 11px;
+    gap: 6px;
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  .pausePanel .panelContext span + span::before {
+    margin-right: 6px;
+  }
+  .pausePanel .panelTools {
+    gap: 5px;
+  }
+  .pausePanel .toolButton svg {
+    width: 17px;
+    height: 17px;
+  }
+  .pauseGrid {
+    display: block;
+    padding-block: 16px;
+  }
+  .pauseGrid section:first-child {
+    padding: 0;
+    border: 0;
+  }
+  .pauseGrid section + section {
+    padding: 15px 0 0;
+  }
+  .pauseGrid .groupTitle {
+    margin-bottom: 4px;
+    font-size: 10px;
+  }
+  .pauseMeta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    gap: 6px;
+    padding: 10px 0 15px;
+  }
+  .pauseMeta > * {
+    gap: 5px;
+  }
+  .pauseMeta svg {
+    width: 16px;
+    height: 16px;
+  }
+  .pausePanel .panelActions {
+    padding-block: 6px 16px;
+    gap: 8px;
+  }
+  .pausePanel .panelActions button {
+    height: 46px;
+    font-size: 14px;
+    gap: 7px;
+    flex: auto;
+  }
+}
+@media (max-height: 510px) {
+  .pausePanel {
+    --row-size: clamp(34px, 10.7vh, 46px);
+    --space: 20px;
+    --control: 32px;
+    font-size: 13px;
+  }
+  .pausePanel .panelHead {
+    padding-block: 10px;
+  }
+  .pausePanel .panelHeading {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+  .pausePanel .panelHeading h2 {
+    font-size: 25px;
+  }
+  .pausePanel .panelHeading .stripes {
+    height: 19px;
+  }
+  .pausePanel .panelContext {
+    margin: 0;
+    font-size: 12px;
+  }
+  .pauseGrid {
+    padding-block: 12px 6px;
+  }
+  .pauseGrid .groupTitle {
+    margin-bottom: 2px;
+    font-size: 10px;
+  }
+  .preference .stepper button {
+    height: 28px;
+  }
+  .pauseMeta {
+    padding: 6px 0 10px;
+    font-size: 13px;
+  }
+  .pausePanel .panelActions {
+    padding-bottom: 12px;
+  }
+  .pausePanel .panelActions button {
+    height: 41px;
+    font-size: 14px;
+  }
+}
+@media (max-width: 670px) and (max-height: 510px) {
+  .pausePanel {
+    --space: 13px;
+    font-size: 12px;
+  }
+  .pausePanel .panelContext,
+  .pausePanel .preference kbd {
+    display: none;
+  }
+  .pauseGrid {
+    --gap: 10px;
+  }
+  .preference .stepper button + button {
+    font-size: 11px;
+    width: 93px;
+    grid-template-columns: 1fr 20px;
+  }
+  .preference .stepper button:first-child {
+    min-width: 20px;
+  }
+  #volume {
+    margin-left: 0;
+  }
+}
+@media (max-width: 380px) {
+  .pausePanel {
+    --space: 14px;
+  }
+  .pauseGrid {
+    padding-block: 10px;
+  }
+  .pauseMeta div svg,
+  #netOptions .metaArrow {
+    display: none;
+  }
+  .pausePanel .panelContext {
+    display: none;
+  }
+  .pausePanel .panelActions button {
+    font-size: 13px;
+  }
+}

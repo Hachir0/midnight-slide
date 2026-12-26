@@ -311,7 +311,9 @@ function render() {
     menu = mode === "menu" ? 1 : entry,
     land = ar > 1.08,
     ang = orbit + 0.736 + 0.083 * sin(time * 0.214),
-    distance = land ? 7.39 : 7.8,
+    // On small landscape screens the tuning sheet reaches its 292px minimum width.
+    inset = tuning && land ? clamp(292 / innerWidth - 0.38, 0, 0.25) : 0,
+    distance = land ? 7.39 / (1 - 1.65 * inset) : 7.8,
     menuY = land ? 1.45 : 1.75;
   let view = (camMode == 2 ? p.yaw : camYaw) + lookYaw,
     rideDist = camMode == 1 ? 10 : camMode == 2 ? -0.72 : 6.96;
@@ -373,7 +375,7 @@ function render() {
     eye[2] = p.z - cos(p.yaw) * 0.72;
   }
   let dir = [-sin(v), -tan(pitch), -cos(v)],
-    shift = menu * (land ? (tuning ? 0.39 : 0.352) : 0);
+    shift = menu * (land ? (tuning ? 0.39 + inset : 0.352) : 0);
   let fovy = mix(
     (camMode == 2 ? 68 * clamp(viewZoom, 0.72, 1.35) : camMode == 1 ? 61 : 56) * D +
       min(1, p.speed / 58) * 0.245 +
@@ -382,7 +384,7 @@ function render() {
     menu,
   );
   // Frame the wheels above the tuning controls on portrait displays.
-  if (tuning && !land) dir[1] = -tan(pitch + Math.atan(0.37 * tan(fovy / 2)));
+  if (tuning && !land) dir[1] = -tan(pitch + Math.atan(0.52 * tan(fovy / 2)));
   const cam = camera(eye, dir, up, fovy, ar, shift, worldId !== 0);
   peerMarker(cam);
   if (!worldId) visibleStreets(cam);

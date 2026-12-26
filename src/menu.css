@@ -1,0 +1,841 @@
+/* The menu frames a live, draggable view of the car. */
+#menu {
+  --gutter: clamp(32px, 5.3vw, 148px);
+  --line: #e4ecff30;
+  --dim: #b0bacc;
+  --key-size: clamp(37px, 4.9vh, 48px);
+  --dock: clamp(102px, 15.5vh, 170px);
+  --head: clamp(70px, 12vh, 132px);
+  --shadow: #030611;
+  --panel: #0a101df5;
+  background:
+    linear-gradient(90deg, #030611ec, #030613ab 23%, #03061612 48%, transparent 60%),
+    linear-gradient(0deg, #02050ffe 0%, #040716eb 10%, transparent 31%, transparent 78%, #040716ba 100%);
+}
+#menu.day {
+  background:
+    linear-gradient(90deg, #050c1dea, #060c1d94 23%, #050c190d 50%, transparent 60%),
+    linear-gradient(0deg, #040814 0%, #070d1bf7 9%, transparent 30%, transparent 73%, #060b1bd6 100%);
+}
+#menu button {
+  transition:
+    color 0.16s,
+    background-color 0.16s,
+    box-shadow 0.16s,
+    transform 0.2s,
+    border-color 0.16s,
+    scale 0.15s;
+}
+#menu button:focus-visible {
+  outline-offset: 3px;
+}
+#menu button:active {
+  scale: 0.97;
+}
+#menu button svg {
+  flex: none;
+  pointer-events: none;
+}
+.menuHead,
+.menuTools,
+.wordmark,
+#chooseMap {
+  display: flex;
+  align-items: center;
+}
+.menuHead {
+  height: var(--head);
+  position: absolute;
+  z-index: 2;
+  inset: 0 var(--gutter) auto;
+  justify-content: space-between;
+}
+.wordmark {
+  gap: 12px;
+  white-space: nowrap;
+}
+.wordmark .stripes {
+  margin: 0 3px 0 4px;
+  height: 21px;
+}
+.wordmark b {
+  font:
+    900 italic clamp(17px, 1.35vw, 25px)/1 Arial,
+    sans-serif;
+  letter-spacing: -0.035em;
+}
+.wordmark span {
+  border-inline-start: 1px solid #ffffff47;
+  padding: 2px 0 2px 20px;
+  margin-left: 8px;
+  font-size: clamp(10px, 0.8vw, 14px);
+  font-weight: 600;
+  color: #d5dced;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+.menuTools {
+  gap: clamp(6px, 0.65vw, 14px);
+}
+.menuTools button:not(#chooseMap),
+#prevCar,
+#nextCar {
+  display: grid;
+  place-items: center;
+  width: var(--key-size);
+  height: var(--key-size);
+  border-radius: 10px;
+  background-color: #10152696;
+  border: 1px solid #e8efff33;
+  backdrop-filter: blur(14px);
+}
+.menuTools button:not(#chooseMap):hover,
+.menuTools #guideButton[aria-expanded="true"],
+#picker #prevCar:hover,
+#picker #nextCar:hover {
+  background-color: #212836e8;
+  border-color: #efffb296;
+  color: var(--acid);
+}
+.menuTools svg {
+  width: clamp(17px, 1.4vw, 24px);
+  height: clamp(17px, 1.4vw, 24px);
+}
+#chooseMap {
+  gap: 13px;
+  margin-right: 12px;
+  padding-right: 23px;
+  border-right: 1px solid var(--line);
+  text-align: left;
+  text-shadow: 0 1px 5px #03061a;
+}
+#chooseMap svg:first-child {
+  color: var(--acid);
+  width: 22px;
+  height: 22px;
+}
+#chooseMap .downIcon {
+  width: 17px;
+  height: 17px;
+  margin-left: 4px;
+}
+#mapTitle {
+  font-size: clamp(14px, 1.06vw, 19px);
+  font-weight: 650;
+}
+#climate {
+  display: block;
+  font-size: clamp(11px, 0.84vw, 15px);
+  color: #c0c9de;
+  margin-top: 1px;
+}
+#guide {
+  pointer-events: auto;
+  position: absolute;
+  top: calc(50% + var(--key-size) * 0.66);
+  right: 0;
+  width: min(340px, 100%);
+  padding: 16px 21px 20px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  backdrop-filter: blur(18px);
+  box-shadow: 0 24px 80px #02041673;
+  max-height: calc(96vh - var(--head));
+  overflow: auto;
+  touch-action: pan-y;
+}
+#guide div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 34px;
+  color: #d5dce9;
+  font-size: 14px;
+}
+#guide .guideHead {
+  color: white;
+  font-size: 18px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 10px;
+  margin-bottom: 8px;
+}
+#closeGuide {
+  font: 24px/1 Arial;
+  width: 30px;
+  height: 30px;
+}
+#guide kbd {
+  font-family: inherit;
+  font-weight: 600;
+  border-color: var(--line);
+  background: #ffffff0b;
+}
+#title {
+  position: absolute;
+  left: var(--gutter);
+  top: calc((100% - var(--dock) + var(--head)) / 2);
+  width: min(31vw, 54vh, 665px);
+  transform: translateY(-50%);
+}
+#title h1 {
+  margin: 0;
+}
+.gameLogo {
+  display: block;
+  width: 100%;
+  height: auto;
+  color: var(--acid);
+  stroke: none;
+  filter: drop-shadow(0 6px 16px #02041252);
+}
+#actions {
+  display: flex;
+  flex-direction: column;
+  width: 85%;
+  gap: clamp(5px, 0.82vh, 11px);
+  margin-top: clamp(20px, 5vh, 60px);
+}
+#actions button {
+  isolation: isolate;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 1.16vw, 22px);
+  padding: 0 clamp(16px, 1.5vw, 32px);
+  font:
+    600 clamp(15px, 1.19vw, 22px) / 1.15 "Segoe UI",
+    Arial,
+    sans-serif;
+  height: clamp(42px, 6.6vh, 77px);
+  text-align: left;
+  overflow: hidden;
+  border-radius: 9px;
+  border: 1px solid #ebf3ff26;
+  background-color: #14192b9c;
+  backdrop-filter: blur(14px);
+}
+#actions button:hover,
+#actions button:focus-visible {
+  transform: translateX(6px);
+  border-color: #d0ff366b;
+  background-color: #232b3acc;
+}
+#actions button svg {
+  width: 1.28em;
+  height: 1.28em;
+  stroke-width: 1.75;
+}
+#actions button .actMark {
+  margin-left: auto;
+  width: 1em;
+  height: 1em;
+  opacity: 0.63;
+}
+#actions #start {
+  background-color: var(--acid);
+  color: #0a0e15;
+  height: clamp(51px, 8.2vh, 93px);
+  font-size: clamp(17px, 1.4vw, 26px);
+  font-weight: 750;
+  border: none;
+  margin-bottom: clamp(2px, 0.6vh, 9px);
+  box-shadow: 0px 5px 28px #bcff1c13;
+}
+#actions #start:hover {
+  background-color: #deff6c;
+}
+#start::before {
+  content: "";
+  z-index: -1;
+  position: absolute;
+  inset: 0 0 0 49%;
+  background: repeating-linear-gradient(116deg, transparent 0 10px, #16200013 10px 19px);
+  mask-image: linear-gradient(90deg, transparent 0%, black 85%);
+}
+#actions #start .actMark {
+  width: 1.3em;
+  height: 1.3em;
+  stroke-width: 2.1;
+  opacity: 1;
+}
+#picker {
+  display: grid;
+  grid-template-columns: 31fr 38fr 26fr;
+  align-items: center;
+  gap: 3.3vw;
+  position: absolute;
+  inset: auto var(--gutter) 0;
+  height: var(--dock);
+  color: white;
+  border-top: 1px solid #ebefff3d;
+}
+#picker::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 0;
+  width: 54px;
+  height: 2px;
+  background-color: var(--acid);
+}
+.vehicleLine,
+.modelStats,
+.dockLabel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.vehicleLine {
+  gap: min(1.3vw, 23px);
+}
+#prevCar,
+#nextCar {
+  flex: none;
+}
+#prevCar svg {
+  transform: rotate(180deg);
+}
+.modelInfo {
+  flex: 1;
+  min-width: 0;
+}
+.dockLabel {
+  font-size: clamp(10px, 0.77vw, 15px);
+  text-transform: uppercase;
+  letter-spacing: 0.135em;
+  color: var(--dim);
+  line-height: 1.4;
+  font-weight: 650;
+  white-space: nowrap;
+  margin-bottom: clamp(6px, 1vh, 14px);
+}
+#carNumber {
+  color: var(--acid);
+  letter-spacing: 0.07em;
+  font-variant-numeric: tabular-nums;
+}
+#carName {
+  font:
+    400 min(clamp(22px, 2.1vw, 42px), 13cqi)/1.08 Impact,
+    "Arial Narrow",
+    "Arial Black",
+    sans-serif;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  letter-spacing: 0.015em;
+  display: block;
+  text-align: left;
+  text-transform: uppercase;
+  transform: skewX(-7deg);
+  white-space: nowrap;
+  line-height: 1;
+}
+.modelStats {
+  border-inline: 1px solid var(--line);
+  padding: 0 3.25vw;
+  color: #c1cada;
+  white-space: nowrap;
+  font-size: clamp(12px, 0.95vw, 18px);
+  font-weight: 500;
+}
+.modelStats strong {
+  font:
+    700 clamp(20px, 1.8vw, 35px)/1.12 "Segoe UI",
+    Arial,
+    sans-serif;
+  color: white;
+  letter-spacing: -0.03em;
+}
+#picker .paint {
+  min-width: 0;
+}
+#picker .paint .dockLabel {
+  margin-bottom: clamp(10px, 1.55vh, 20px);
+}
+#colorTitle {
+  text-transform: none;
+  color: #f1f3fc;
+  letter-spacing: 0;
+  font:
+    500 clamp(12px, 0.94vw, 17px)/1 "Segoe UI",
+    sans-serif;
+}
+#picker .samples {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: clamp(6px, 0.62vw, 13px);
+  transform: skewX(-12deg);
+  margin-inline: 4px;
+}
+#picker .samples button {
+  border: 1px solid #ffffff28;
+  background-image: linear-gradient(155deg, #ffffff33, transparent 65%);
+  border-radius: 4px;
+  box-shadow: inset 0 2px 3px #ffffff13;
+  height: clamp(20px, 1.69vw, 35px);
+}
+#picker .samples button:hover {
+  scale: 1.08;
+}
+#picker .samples .selected {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+#picker .samples .selected::after {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 4px;
+  border: solid #0b1425;
+  border-width: 0 0 2px 2px;
+  transform: translateY(-2px) rotate(-45deg);
+}
+#picker .samples .selected[data-dark]::after {
+  border-color: white;
+}
+
+/* Fit long names between the same two buttons, even when switching cars. */
+.modelInfo {
+  container-type: inline-size;
+}
+
+#carName.longModel {
+  font-size: min(clamp(22px, 2.1vw, 42px), 9.35cqi);
+}
+@media (max-width: 1120px) {
+  #menu {
+    --gutter: 4.2vw;
+  }
+  #picker {
+    gap: 2.5vw;
+    grid-template-columns: 32fr 35fr 26fr;
+  }
+  .modelStats {
+    padding-inline: 2.5vw;
+  }
+  .dockLabel {
+    letter-spacing: 0.1em;
+  }
+  #picker .samples {
+    gap: 7px;
+  }
+  #actions {
+    width: 93%;
+  }
+}
+@media (max-width: 940px) {
+  #picker {
+    grid-template-columns: 34fr 31fr 27fr;
+    gap: 2vw;
+  }
+  .modelStats {
+    padding-inline: 2vw;
+  }
+  .modelStats div:nth-child(2) {
+    display: none;
+  }
+  .modelStats strong {
+    font-size: 19px;
+  }
+  .dockLabel {
+    font-size: 9px;
+    letter-spacing: 0.09em;
+  }
+  .vehicleLine {
+    gap: 10px;
+  }
+  #picker .samples {
+    gap: 6px;
+  }
+  #picker .samples .selected {
+    outline-offset: 1.5px;
+  }
+  #actions button {
+    padding-inline: 14px;
+    gap: 12px;
+  }
+  #menu {
+    --key-size: 35px;
+  }
+  .wordmark span {
+    display: none;
+  }
+  #chooseMap {
+    margin-right: 6px;
+    padding-right: 15px;
+    gap: 9px;
+  }
+}
+@media (max-height: 605px) and (min-aspect-ratio: 108.01/100) {
+  #menu {
+    --dock: 17.2vh;
+    --head: 14vh;
+    --key-size: clamp(28px, 8.5vh, 37px);
+  }
+  #title {
+    width: min(31vw, 49vh);
+  }
+  #actions {
+    margin-top: 3.3vh;
+    gap: 1.25vh;
+    width: max(99%, 180px);
+  }
+  #actions button {
+    height: 9vh;
+    min-height: 26px;
+    font-size: clamp(12px, 3.2vh, 15px);
+    border-radius: 6px;
+  }
+  #actions #start {
+    height: 10.8vh;
+    min-height: 30px;
+    font-size: clamp(13px, 3.7vh, 17px);
+    margin-bottom: 0;
+  }
+  #chooseMap span {
+    line-height: 1.05;
+  }
+  #chooseMap b {
+    font-size: 13px;
+  }
+  #climate {
+    font-size: 10px;
+    margin-top: 3px;
+  }
+  #picker .dockLabel {
+    margin-bottom: 5px;
+  }
+  #picker .paint .dockLabel {
+    margin-bottom: 8px;
+  }
+  #picker .samples button {
+    height: clamp(14px, 4.2vh, 20px);
+  }
+  #picker .samples .selected::after {
+    width: 6px;
+    height: 3px;
+    transform: translateY(-4px) rotate(-45deg);
+  }
+  #picker .modelStats strong {
+    font-size: clamp(15px, 4.5vh, 21px);
+  }
+  .menuTools button:not(#chooseMap),
+  #prevCar,
+  #nextCar {
+    border-radius: 7px;
+  }
+  #prevCar svg,
+  #nextCar svg {
+    width: 17px;
+  }
+  #guide {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: min(100%, 575px);
+    column-gap: 24px;
+    padding: 12px 18px;
+  }
+  #guide div {
+    font-size: 12px;
+    min-height: 29px;
+  }
+  #guide .guideHead {
+    grid-column: span 2;
+    font-size: 15px;
+    margin-bottom: 3px;
+    padding-bottom: 5px;
+  }
+}
+@media (max-aspect-ratio: 108/100) {
+  #menu,
+  #menu.day {
+    --gutter: 5vw;
+    --head: 11vh;
+    --dock: 21vh;
+    --key-size: clamp(34px, 5.1vw, 43px);
+    background: linear-gradient(
+      180deg,
+      #040814cd,
+      #04081466 22%,
+      transparent 42%,
+      transparent 53%,
+      #040919b3 68%,
+      #030610f5 85%
+    );
+  }
+  #menu.day {
+    background: linear-gradient(
+      0deg,
+      #030615 1%,
+      #081224ed 15%,
+      #08122688 34%,
+      transparent 48%,
+      transparent 65%,
+      #070c1eaa 83%,
+      #060b1bd6 100%
+    );
+  }
+  #title {
+    inset: 0;
+    width: 100%;
+    transform: none;
+  }
+  #title h1 {
+    display: block;
+    position: absolute;
+    top: 14vh;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(75vw, 39vh);
+  }
+  #actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: clamp(6px, 1vh, 12px);
+    width: min(90vw, 540px);
+    margin: 0;
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: calc(var(--dock) + 2.8vh);
+  }
+  #actions button,
+  #actions #start {
+    font-size: clamp(14px, 1.95vh, 18px);
+    height: clamp(36px, 6.1vh, 59px);
+    padding: 0 15px;
+    gap: 11px;
+    border-radius: 8px;
+    margin: 0;
+  }
+  #actions #start {
+    font-size: clamp(15px, 2.05vh, 19px);
+  }
+  #actions button:hover,
+  #actions button:focus-visible {
+    transform: none;
+  }
+  #picker {
+    grid-template-columns: 1fr;
+    gap: 0;
+    justify-items: center;
+    align-content: space-evenly;
+    padding-bottom: 1vh;
+  }
+  #picker::before {
+    display: none;
+  }
+  .vehicleLine,
+  .paint {
+    width: min(100%, 540px);
+  }
+  #picker .modelInfo {
+    text-align: center;
+    flex: 0 1 270px;
+  }
+  #picker .modelInfo .dockLabel {
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 5px;
+  }
+  #carName {
+    margin: auto;
+    font-size: min(3.2vh, 13cqi, 31px);
+  }
+  #carName.longModel {
+    font-size: min(3.2vh, 9.5cqi, 31px);
+  }
+  #picker .modelStats {
+    display: none;
+  }
+  #picker .samples {
+    gap: clamp(8px, 2.3vw, 14px);
+  }
+  #picker .samples button {
+    height: clamp(20px, 3.2vh, 33px);
+  }
+  #picker .paint .dockLabel {
+    margin-bottom: 1vh;
+  }
+  #picker .samples .selected {
+    outline-offset: 2px;
+  }
+}
+/* Keep the action grid below the wheels on nearly square windows. */
+@media (min-aspect-ratio: 4/5) and (max-aspect-ratio: 108/100) {
+  #menu,
+  #menu.day {
+    --dock: 18vh;
+  }
+  #actions button,
+  #actions #start {
+    height: clamp(32px, 5.4vh, 58px);
+  }
+  #picker .dockLabel {
+    margin-bottom: 4px;
+  }
+}
+@media (max-width: 735px) {
+  .wordmark b,
+  .wordmark span {
+    display: none;
+  }
+  .wordmark .stripes {
+    transform: scale(0.8) skew(-27deg);
+    margin: 0;
+  }
+  #menu {
+    --gutter: 4.1vw;
+    --key-size: clamp(30px, 8.1vw, 35px);
+  }
+  #chooseMap {
+    gap: 7px;
+    padding-right: 10px;
+    margin-right: 3px;
+    line-height: 1.1;
+    border: none;
+  }
+  #mapTitle {
+    font-size: 13px;
+  }
+  #climate {
+    font-size: 10px;
+    margin-top: 4px;
+  }
+  #chooseMap svg:first-child {
+    width: 17px;
+    height: 17px;
+  }
+  #chooseMap .downIcon {
+    width: 14px;
+    height: 14px;
+    margin: 0;
+  }
+  .menuTools {
+    gap: 5px;
+  }
+  .menuTools button:not(#chooseMap) {
+    border-radius: 8px;
+  }
+  .menuTools svg {
+    width: 16px;
+    height: 16px;
+  }
+  .dockLabel {
+    font-size: 10px;
+  }
+  #actions #duo span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #guide {
+    width: min(100%, 340px);
+  }
+}
+@media (max-width: 735px) and (min-aspect-ratio: 108.01/100) {
+  #picker .modelStats {
+    display: none;
+  }
+  #picker {
+    grid-template-columns: 47fr 43fr;
+    gap: 7vw;
+  }
+  #menu {
+    --key-size: clamp(25px, 8.2vh, 35px);
+  }
+  #title {
+    width: 30vw;
+  }
+  #actions {
+    width: 100%;
+  }
+  #actions button,
+  #actions #start {
+    padding-inline: 11px;
+    gap: 7px;
+  }
+  #actions button .actMark {
+    width: 14px;
+  }
+  #guide {
+    width: 100%;
+  }
+  #picker .dockLabel {
+    font-size: 8px;
+  }
+  #colorTitle {
+    font-size: 10px;
+  }
+}
+@media (max-width: 500px) {
+  .menuHead .wordmark {
+    display: none;
+  }
+  .menuTools {
+    flex: 1;
+  }
+  #chooseMap {
+    margin-right: auto;
+  }
+  #actions button,
+  #actions #start {
+    padding-inline: 12px;
+    gap: 9px;
+  }
+  #actions #duo.live .actMark {
+    display: none;
+  }
+  #picker .samples .selected::after {
+    transform: translateY(-2px) rotate(-45deg);
+  }
+  #prevCar,
+  #nextCar {
+    width: 37px;
+    height: 37px;
+  }
+}
+@media (max-width: 370px) {
+  #chooseMap svg:first-child,
+  #actions button .actMark {
+    display: none;
+  }
+  #mapTitle {
+    font-size: 12px;
+  }
+  #chooseMap {
+    gap: 3px;
+    padding: 0;
+  }
+  #actions button,
+  #actions #start {
+    font-size: 13px;
+    padding: 0 10px;
+    gap: 7px;
+  }
+  #picker .vehicleLine .dockLabel {
+    font-size: 9px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #menu:not([hidden]) #title h1,
+  #menu:not([hidden]) #actions,
+  #menu:not([hidden]) #picker {
+    animation: menuIn 0.32s ease-out backwards;
+  }
+  #menu:not([hidden]) #actions {
+    animation-delay: 0.045s;
+  }
+  #menu:not([hidden]) #picker {
+    animation-delay: 0.085s;
+  }
+  @keyframes menuIn {
+    from {
+      opacity: 0;
+      translate: 0 8px;
+    }
+  }
+}

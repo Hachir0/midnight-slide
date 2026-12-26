@@ -6,13 +6,22 @@
       name="viewport"
       content="width=device-width, initial-scale=1, maximum-scale=1,user-scalable=no"
     />
-    <title>Midnight Slide • World Tour 3.2.1</title>
+    <title>Midnight Slide • World Tour 3.3.0</title>
     <link rel="stylesheet" href="src/style.css" />
+    <link rel="stylesheet" href="src/menu.css" />
+    <link rel="stylesheet" href="src/panels.css" />
+    <link rel="stylesheet" href="src/tuning.css" />
   </head>
   <body>
     <canvas id="view" title=""></canvas>
     <svg style="position: absolute; width: 0; height: 0">
       <defs>
+        <symbol id="crossIcon" viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19" /></symbol>
+        <symbol id="checkIcon" viewBox="0 0 24 24">
+          <path d="M4 13l5 5L20 6" stroke-width="2.5" />
+        </symbol>
+
+        <symbol id="menuChevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" /></symbol>
         <symbol id="settings" viewBox="0 0 24 24">
           <path d="M3 6h6m4 0h8M3 18h10m4 0h4M3 12h2m4 0h12" />
           <circle cx="11" cy="6" r="2" />
@@ -31,126 +40,287 @@
       </defs>
     </svg>
     <div id="ui">
-      <section id="menu">
-        <div class="topbar">
-          <div class="brand">
-            <i class="stripes"></i>
-            BAY 09
-            <button id="chooseMap" title="Выбрать локацию">
-              <svg viewBox="0 0 24 24">
-                <path d="M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13Z" />
-                <circle cx="12" cy="9" r="3" /></svg
-              ><b id="mapTitle">Токийский залив</b><i>⌄</i>
-            </button>
+      <section id="menu" aria-label="Главное меню">
+        <header class="menuHead">
+          <div class="wordmark" aria-label="Bay 09 World Tour">
+            <i class="stripes"></i><b>BAY 09</b>
+            <span>World Tour</span>
           </div>
-          <div class="icons">
-            <button class="icon audio" title="Звук · M">
+          <div class="menuTools">
+            <button id="chooseMap" title="Выбрать локацию">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 22S4.5 14 4.5 9a7.5 7.5 0 0 1 15 0c0 5-7.5 13-7.5 13Z" />
+                <circle cx="12" cy="9" r="2.6" />
+              </svg>
+              <span><b id="mapTitle">Токийский залив</b><small id="climate">Ночной город</small></span>
+              <svg class="downIcon" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg>
+            </button>
+            <button
+              id="guideButton"
+              title="Управление"
+              aria-label="Управление"
+              aria-expanded="false"
+              aria-controls="guide"
+            >
+              <svg viewBox="0 0 24 24">
+                <rect x="1.5" y="5" width="21" height="14" rx="2.5" />
+                <path
+                  d="M5 9h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1M5 12h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1m3.4 0h.1M8 15.3h8"
+                />
+              </svg>
+            </button>
+            <button class="audio" title="Звук · M" aria-label="Звук">
               <svg><use href="#speaker" /></svg>
             </button>
-            <button class="icon full" title="На весь экран · F">
+            <button class="full" title="На весь экран · F" aria-label="На весь экран">
               <svg><use href="#expand" /></svg>
             </button>
-            <button class="icon options" title="Настройки">
-              <svg><use href="#settings" /></svg>
+            <button class="options" title="Настройки" aria-label="Настройки">
+              <svg viewBox="0 0 24 24">
+                <path
+                  d="m9.6 4 .5-2h3.8l.5 2 2 .9 1.9-1 2.7 2.7-1 2 .8 2 2.1.5v3.8l-2.1.5-.8 2 1 2-2.7 2.7-1.9-1-2 .9-.5 2h-3.8l-.5-2-2-.9-1.9 1L3 19.4l1-2-.8-2-2.1-.5v-3.8l2.1-.5.8-2-1-2 2.7-2.7 1.9 1z"
+                  transform="translate(1.2 .3) scale(.9)"
+                />
+                <circle cx="12" cy="12" r="3.5" />
+              </svg>
             </button>
           </div>
-        </div>
+          <aside id="guide" hidden aria-label="Управление">
+            <div class="guideHead">
+              <strong>Управление</strong
+              ><button id="closeGuide" aria-label="Закрыть подсказку">×</button>
+            </div>
+            <div><span>Езда</span><kbd>W A S D</kbd></div>
+            <div><span>Ручник</span><kbd>Space</kbd></div>
+            <div><span>Карта на ходу</span><kbd>Tab</kbd></div>
+            <div><span>Гонка</span><kbd>G</kbd></div>
+            <div><span>Клаксон</span><kbd>H</kbd></div>
+            <div><span>На старт или к воротам</span><kbd>R</kbd></div>
+            <div><span>Сменить камеру</span><kbd>C</kbd></div>
+            <div><span>Осмотр</span><kbd>ЛКМ + мышь</kbd></div>
+            <div><span>Масштаб</span><kbd>Колесо</kbd></div>
+            <div><span>Сбросить вид</span><kbd>V</kbd></div>
+            <div><span>Выбор машины в меню</span><kbd>← →</kbd></div>
+            <div><span>Пауза</span><kbd>Esc</kbd></div>
+          </aside>
+        </header>
         <div id="title">
-          <div class="small" id="climate">Ночной город · Свободный дрифт</div>
-          <h1>
-            MIDNIGHT
-            <span>SLIDE</span>
+          <h1 aria-label="Midnight Slide">
+            <svg class="gameLogo" viewBox="0 0 462 161" aria-hidden="true">
+              <!-- Two lines of custom lettering, independent of installed fonts. -->
+              <g transform="translate(42 2) skewX(-14)" fill-rule="evenodd">
+                <g fill="#f7f9ff">
+                  <path d="M0 64V0h24l10 32L45 0h23v64H51V24L39 61H28L16 24v40Z" />
+                  <path d="M74 0h18v64H74z" />
+                  <path d="M98 0h43l11 11v41l-12 12H98zm18 15v34h14l4-4V19l-4-4z" />
+                  <path d="M158 0h19l19 33V0h17v64h-19l-19-33v33h-17Z" />
+                  <path d="M219 0h18v64h-18Z" />
+                  <path
+                    d="M243 12l12-12h34l10 10v11h-18v-3l-3-3h-13l-4 4v27l3 3h17v-9h-12V27h30v37h-46l-10-10Z"
+                  />
+                  <path d="M305 0h18v24h18V0h18v64h-18V40h-18v24h-18Z" />
+                  <path d="M364 0h55l-4 16h-16v48h-18V16h-17Z" />
+                </g>
+                <g transform="translate(0 72)" fill="currentColor">
+                  <path
+                    d="M0 56h24v7l3 3h23l3-3v-8l-4-3-38-8L1 34V14L15 0h50l12 12v16H53v-6l-3-3H28l-3 3v6l4 3 38 8 10 10v22L63 85H11L0 74Z"
+                  />
+                  <path d="M85 0h25v64h36v21H85Z" />
+                  <path d="M153 0h25v85h-25Z" />
+                  <path d="M186 0h60l14 14v55l-16 16h-58zm25 20v45h19l5-5V25l-5-5z" />
+                  <path d="M268 0h69v20h-45v13h39v18h-39v14h45v20h-69Z" />
+                  <path d="M366 0h21l-25 85h-21Z" />
+                  <path d="M396 0h16l-25 85h-16Z" opacity=".62" />
+                  <path d="M421 0h11l-25 85h-11Z" opacity=".28" />
+                </g>
+              </g>
+            </svg>
           </h1>
-          <div id="actions">
-            <button id="start" class="btn" title="Начать заезд · Enter">
-              Выехать
-              <svg><use href="#right" /></svg>
-            </button>
-            <button id="raceMenu" class="btn">
-              Гонка
+          <nav id="actions" aria-label="Режимы игры">
+            <button id="start" title="Начать заезд · Enter">
               <svg viewBox="0 0 24 24">
-                <path d="M4 22V3m0 1c6-4 9 4 16 0v11c-7 4-10-4-16 0" />
-                <path fill="currentColor" stroke="none" d="M5 4h5v5H5zm5 5h5v5h-5zm5-3h5v5h-5z" />
+                <circle cx="12" cy="12" r="9.4" />
+                <path
+                  d="M3 10.5q9-4 18 0M3.3 12.5c5.4 0 7.4 2.1 7.4 8.5m10-8.5c-5.4 0-7.4 2.1-7.4 8.5"
+                />
+                <circle cx="12" cy="12" r="1.4" />
               </svg>
+              <span>Выехать</span>
+              <svg class="actMark"><use href="#right" /></svg>
             </button>
-            <button id="duo" class="btn">
-              <span id="duoName">С другом</span>
+            <button id="raceMenu" title="Гонка · G">
               <svg viewBox="0 0 24 24">
-                <circle cx="9" cy="8" r="3" />
-                <path d="M2 20c0-7 14-7 14 0M16 5a3 3 0 0 1 0 6m2 4q4 1 4 5" />
+                <path d="M4 21V4c6-4 10 3.5 16 0v11c-6 3.5-10-4-16 0" />
+                <path
+                  fill="currentColor"
+                  stroke="none"
+                  d="M4 4q2-1.4 5.3-.9v5.6Q6 8.2 4 9.5zm5.3 4.7 5.4 1.6v5.5l-5.4-1.6zm5.4-4q3.3 1 5.3-.7v5.5q-2 1.6-5.3.8Z"
+                />
               </svg>
+              <span>Гонка</span><svg class="actMark"><use href="#menuChevron" /></svg>
             </button>
-            <button id="garageOpen" class="btn">
-              Тюнинг <svg><use href="#settings" /></svg>
+            <button id="duo">
+              <svg viewBox="0 0 24 24">
+                <circle cx="9" cy="8" r="3.4" />
+                <path d="M2 20c0-7.5 14-7.5 14 0M16 5a3.3 3.3 0 0 1 0 6.4m2 3.4q4 1 4 5.2" />
+              </svg>
+              <span id="duoName">С другом</span><svg class="actMark"><use href="#menuChevron" /></svg>
+            </button>
+            <button id="garageOpen">
+              <svg viewBox="0 0 24 24">
+                <path
+                  d="M20.9 6.3a6 6 0 0 1-7.8 7.4l-7 7a2.1 2.1 0 0 1-2.9-3l7-7A6 6 0 0 1 17.7 3L14 6.7l.8 2.6 2.5.7Z"
+                />
+              </svg>
+              <span>Тюнинг</span><svg class="actMark"><use href="#menuChevron" /></svg>
+            </button>
+          </nav>
+        </div>
+        <footer id="picker">
+          <div class="vehicleLine">
+            <button id="prevCar" aria-label="Предыдущая машина">
+              <svg><use href="#menuChevron" /></svg>
+            </button>
+            <div class="modelInfo">
+              <div class="dockLabel">Автомобиль <span id="carNumber"></span></div>
+              <button id="carName" title="Открыть тюнинг"></button>
+            </div>
+            <button id="nextCar" aria-label="Следующая машина">
+              <svg><use href="#menuChevron" /></svg>
             </button>
           </div>
-        </div>
-        <div class="bottom">
-          <div class="controls">
-            <div class="key">
-              <kbd>W</kbd>
-              <kbd>A</kbd>
-              <kbd>S</kbd>
-              <kbd>D</kbd>
-              Езда
-            </div>
-            <div class="key">
-              <kbd>Space</kbd>
-              Ручник
-            </div>
-            <div class="key">
-              <kbd>C</kbd>
-              Камера
-            </div>
-            <div class="key">
-              <kbd>Tab</kbd>
-              Карта
-            </div>
+          <div class="modelStats">
+            <div><span class="dockLabel">Привод</span><strong id="menuDrive"></strong></div>
+            <div><span class="dockLabel">Масса</span><strong id="menuMass"></strong> кг</div>
+            <div><span class="dockLabel">Макс. скорость</span><strong id="menuSpeed"></strong> км/ч</div>
           </div>
-          <div id="picker">
-            <div class="vehicleLine">
-              <small id="carNumber" class="caption"></small>
-              <button id="prevCar" aria-label="Предыдущая машина">‹</button
-              ><button id="carName" title="Открыть тюнинг"></button
-              ><button id="nextCar" aria-label="Следующая машина">›</button>
-            </div>
-            <div class="paint">
-              <span class="caption">Кузов</span>
-              <div class="samples" id="samples"></div>
-            </div>
+          <div class="paint">
+            <div class="dockLabel">Цвет кузова <span id="colorTitle"></span></div>
+            <div class="samples" id="samples"></div>
           </div>
-        </div>
+        </footer>
       </section>
-      <section id="garage" hidden>
-        <div class="tuneSheet">
-          <div class="topLine">
-            <span class="caption green">BAY 09 / Тюнинг</span
-            ><button id="garageClose" class="dismiss" aria-label="В меню">×</button>
-          </div>
-          <h2 id="modelTitle"></h2>
-          <div id="carStats">
-            <b id="driveType"></b>
-            <span id="carType"></span>
-            <span><b id="topSpeed"></b> км/ч</span>
-          </div>
-          <div id="chassis">
-            <span>Масса<b id="carMass"></b></span>
-            <span>Перед / зад<b id="weightSplit"></b></span>
-            <span>База<b id="wheelbase"></b></span>
-            <span>Выворот<b id="steerLock"></b></span>
-          </div>
-          <div id="tuneRows"></div>
-          <div class="partRow hornRow">
-            <span>Клаксон</span><button id="hornPrev" aria-label="Предыдущий клаксон">‹</button
-            ><b id="hornName"></b><button id="hornNext" aria-label="Следующий клаксон">›</button>
-            <button id="hornPlay" title="Прослушать">
-              <svg viewBox="0 0 24 24"><path fill="currentColor" d="M7 4L20 12 7 20Z" /></svg>
+      <section id="garage" hidden aria-label="Тюнинг">
+        <div class="gamePanel tuneSheet">
+          <header class="tuneHead">
+            <div class="tuneTop">
+              <h2 class="groupTitle"><i class="stripes" aria-hidden="true"></i> Тюнинг</h2>
+              <button id="garageClose" class="toolButton" aria-label="В меню" title="В меню · Esc">
+                <svg><use href="#crossIcon" /></svg>
+              </button>
+            </div>
+            <div class="tuneModel">
+              <div>
+                <h3 id="modelTitle"></h3>
+                <p id="carStats"><b id="driveType"></b><span id="carType"></span></p>
+              </div>
+              <div class="speedLabel">
+                <strong id="topSpeed"></strong> км/ч
+                <small>Макс. скорость</small>
+              </div>
+            </div>
+          </header>
+          <div class="tuneTabs" role="tablist" aria-label="Разделы тюнинга">
+            <button id="tab-power" role="tab" aria-selected="true" aria-controls="powerParts">
+              <svg viewBox="0 0 24 24">
+                <path d="M3 19a10 10 0 1 1 18 0H3ZM12 5v2M5 10l1.5 1M19 10l-1.5 1M12 15l4-7" />
+                <circle cx="12" cy="15" r="1.5" />
+              </svg>
+              Динамика
+            </button>
+            <button
+              id="tab-style"
+              role="tab"
+              aria-selected="false"
+              tabindex="-1"
+              aria-controls="styleParts"
+            >
+              <svg viewBox="0 0 24 24">
+                <path d="m3 11 2.5-6h13l2.5 6M2 10h20M4 10l-1 2v7h3v-2h12v2h3v-7l-1-2M6 13h2m8 0h2" />
+              </svg>
+              Кузов
+            </button>
+            <button
+              id="tab-horn"
+              role="tab"
+              aria-selected="false"
+              tabindex="-1"
+              aria-controls="hornParts"
+            >
+              <svg viewBox="0 0 24 24">
+                <path
+                  d="M3 10h5l7-5v14l-7-5H3zM8 10v4M15 4v16M18 12h4M18 8l3-3M18 16l3 3M7 14l2 5H6l-2-5"
+                />
+              </svg>
+              Клаксон
             </button>
           </div>
-          <div id="finishColors"></div>
-          <button id="garageDone" class="action">Готово</button>
+          <div class="panelScroll" id="tuneScroll">
+            <section id="powerParts" role="tabpanel" aria-labelledby="tab-power"></section>
+            <section id="styleParts" role="tabpanel" aria-labelledby="tab-style" hidden>
+              <p class="styleHint">
+                <svg viewBox="0 0 24 24">
+                  <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+                Меняется только внешний вид машины.
+              </p>
+              <div class="coat">
+                <div class="partTitle">Цвет кузова <span id="finishTitle"></span></div>
+                <div id="finishColors"></div>
+              </div>
+              <div id="bodyParts"></div>
+              <div id="stanceRows"></div>
+            </section>
+            <section id="hornParts" role="tabpanel" aria-labelledby="tab-horn" hidden>
+              <div class="hornHeading">
+                <div class="partTitle">Сигнал <span id="hornName"></span></div>
+                <p>Выбери звук для этой машины. В заезде жми <kbd>H</kbd>.</p>
+              </div>
+              <div class="hornBank" role="group" id="hornBank" aria-label="Выбор клаксона"></div>
+              <div class="hornListen">
+                <button id="hornPlay" class="quietAction">
+                  <svg viewBox="0 0 24 24">
+                    <path fill="currentColor" stroke="none" d="M7 4L20 12 7 20Z" />
+                  </svg>
+                  <span id="listenLabel">Прослушать</span>
+                </button>
+                <small>Чем ближе друг, тем громче он слышит сигнал.</small>
+              </div>
+            </section>
+          </div>
+          <footer class="panelActions">
+            <button id="garageDone" class="mainAction">
+              <svg><use href="#checkIcon" /></svg>Готово
+            </button>
+          </footer>
         </div>
-        <span class="orbitHelp">Потяни, чтобы повернуть машину</span>
+        <div class="previewTools">
+          <button id="specsButton" aria-expanded="false" aria-controls="chassis">Характеристики</button>
+          <span class="orbitHelp">
+            <svg viewBox="0 0 24 24">
+              <rect x="5" y="2" width="14" height="20" rx="7" />
+              <path d="M12 6v4" />
+            </svg>
+            <span>Вращение и масштаб</span>
+          </span>
+          <button
+            class="toolButton"
+            id="previewReset"
+            title="Сбросить вид · V"
+            aria-label="Сбросить вид"
+          >
+            <svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7" /></svg>
+          </button>
+        </div>
+        <div id="chassis">
+          <div><span>Двигатель</span><b id="engineType"></b></div>
+          <div><span>Масса</span><b id="carMass"></b></div>
+          <div><span>Перед / зад</span><b id="weightSplit"></b></div>
+          <div><span>База</span><b id="wheelbase"></b></div>
+          <div><span>Выворот</span><b id="steerLock"></b></div>
+          <div id="engineDetails"></div>
+        </div>
       </section>
       <section class="veil" id="locations" hidden>
         <div class="panel locPanel">
@@ -256,52 +426,150 @@
           ><button class="secondary" id="raceExit">Свободная езда</button>
         </div>
       </section>
-      <section id="pause" hidden>
-        <div class="panel">
-          <h2 id="heading">Пауза</h2>
-          <div class="row">
-            Помощь в заносе
-            <button id="assist"></button>
+      <section id="pause" hidden aria-labelledby="heading" role="dialog" aria-modal="true">
+        <div class="gamePanel pausePanel">
+          <header class="panelHead">
+            <div class="panelHeading">
+              <h2><i class="stripes" aria-hidden="true"></i><span id="heading">Пауза</span></h2>
+              <p class="panelContext"><span id="pauseMap"></span><span id="pauseMode"></span></p>
+            </div>
+            <div class="panelTools">
+              <button
+                id="pauseHelp"
+                class="toolButton"
+                aria-label="Подсказки по управлению"
+                title="Подсказки по управлению"
+                aria-pressed="false"
+                aria-controls="driftGuide"
+              >
+                <svg viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="9.3" />
+                  <path d="M9 9a3 3 0 1 1 5.2 2c-1.3 1-2.2 1.2-2.2 2.9M12 17v.1" />
+                </svg>
+              </button>
+              <button class="toolButton full" title="На весь экран · F" aria-label="На весь экран">
+                <svg><use href="#expand" /></svg>
+              </button>
+              <button class="toolButton" id="closePause" title="Закрыть · Esc" aria-label="Закрыть">
+                <svg><use href="#crossIcon" /></svg>
+              </button>
+            </div>
+          </header>
+          <div class="panelScroll" id="pauseScroll">
+            <div id="pauseSettings" class="pauseGrid">
+              <section>
+                <h3 class="groupTitle">
+                  <svg viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="9.3" />
+                    <path
+                      d="M3 10.5q9-4 18 0M3.3 12.5c5.4 0 7.4 2.1 7.4 8.5m10-8.5c-5.4 0-7.4 2.1-7.4 8.5"
+                    />
+                    <circle cx="12" cy="12" r="1.4" />
+                  </svg>
+                  Игра
+                </h3>
+                <div class="preference">
+                  <label for="assist">Помощь в заносе</label>
+                  <button
+                    class="switch"
+                    id="assist"
+                    role="switch"
+                    aria-checked="false"
+                    title="Лёгкая помощь в заносе"
+                  ></button>
+                </div>
+                <div class="preference">
+                  <span>Камера <kbd>C</kbd></span>
+                  <div class="stepper">
+                    <button id="prevCam" aria-label="Предыдущая камера">
+                      <svg><use href="#menuChevron" /></svg>
+                    </button>
+                    <button id="cam" aria-live="polite" title="Следующая камера"></button>
+                  </div>
+                </div>
+                <div class="preference">
+                  <span>Графика</span>
+                  <div class="stepper">
+                    <button id="prevQuality" aria-label="Предыдущее качество графики">
+                      <svg><use href="#menuChevron" /></svg>
+                    </button>
+                    <button id="quality" aria-live="polite" title="Следующее качество графики"></button>
+                  </div>
+                </div>
+              </section>
+              <section>
+                <h3 class="groupTitle">
+                  <svg viewBox="0 0 24 24"><path d="M3 10v4m4-8v12m5-15v18m5-14v10m4-7v4" /></svg>
+                  Аудио
+                </h3>
+                <div class="preference">
+                  <label for="audio">Звук <kbd>M</kbd></label>
+                  <button class="switch" id="audio" role="switch" aria-checked="true"></button>
+                </div>
+                <div class="preference">
+                  <label for="volume">Громкость</label>
+                  <input id="volume" type="range" min="0" max="100" step="1" />
+                  <output for="volume" id="volText"></output>
+                </div>
+                <div class="preference">
+                  <label for="music">Музыка</label>
+                  <button class="switch" id="music" role="switch" aria-checked="false"></button>
+                </div>
+              </section>
+            </div>
+            <div id="driftGuide" class="pauseGrid" hidden>
+              <section>
+                <h3 class="groupTitle">Управление</h3>
+                <div>Езда <kbd>W A S D</kbd></div>
+                <div>Ручник <kbd>Space</kbd></div>
+                <div>Обзор <kbd>ЛКМ + мышь</kbd></div>
+                <div>Масштаб <kbd>Колесо</kbd></div>
+                <div>Сбросить вид <kbd>V</kbd></div>
+                <div>Гонка <kbd>G</kbd></div>
+              </section>
+              <section>
+                <h3 class="groupTitle">Техника дрифта</h3>
+                <p>Разгонись на W, зажми A или D и на полсекунды нажми пробел.</p>
+                <p>Чтобы поймать занос, отпусти газ и поверни руль в обратную сторону.</p>
+                <p>Для вращения на месте держи газ и поворот. Полный оборот даёт 750 очков.</p>
+                <button id="returnSettings">К настройкам</button>
+              </section>
+            </div>
+            <div class="pauseMeta">
+              <button id="netOptions" title="Подключение к другу">
+                <svg viewBox="0 0 24 24">
+                  <circle cx="9" cy="8" r="3.2" />
+                  <path d="M2 20c0-7.5 14-7.5 14 0M16 5a3.3 3.3 0 0 1 0 6.4m2 3.4q4 1 4 5.2" />
+                </svg>
+                <span id="netStatus">Играть вдвоём</span>
+                <svg class="metaArrow"><use href="#menuChevron" /></svg>
+              </button>
+              <div>
+                <svg viewBox="0 0 24 24">
+                  <path
+                    d="M7 3h10v6c0 3-2.5 6-5 6s-5-3-5-6ZM7 5H3c0 5 1 6 5 6m9-6h4q0 6-5 6m-4 4v5m-4 1h8"
+                  />
+                </svg>
+                Лучшая серия <strong id="high"></strong>
+              </div>
+            </div>
           </div>
-          <div class="row">
-            Камера · C
-            <button id="cam"></button>
-          </div>
-          <div class="row">
-            Графика
-            <button id="quality"></button>
-          </div>
-          <div class="row">
-            Звук · M
-            <button id="audio"></button>
-          </div>
-          <label class="row" for="volume"
-            >Громкость<input id="volume" type="range" min="0" max="100" step="1" /><output
-              id="volText"
-            ></output
-          ></label>
-          <div class="row">
-            Музыка
-            <button id="music"></button>
-          </div>
-          <div class="row">
-            Играть вдвоём
-            <button id="netOptions">Подключение</button>
-          </div>
-          <div class="row">
-            Лучшая серия
-            <strong class="green" id="high"></strong>
-          </div>
-          <p class="help">
-            Зажми кнопку мыши для обзора, крути колесо для зума. V сбрасывает камеру. G открывает гонку.
-            Разгонись на W, зажми A или D и на полсекунды нажми пробел. Держи газ и поворот для вращения
-            на месте. Чтобы поймать занос, отпусти газ и поверни руль в обратную сторону. Разворот на
-            360° даёт 750 очков.
-          </p>
-          <button class="btn" id="resume">Продолжить</button>
-          <footer>
-            <button class="full">На весь экран · F</button>
-            <button id="leave">В гараж</button>
+          <footer class="panelActions">
+            <button id="leave" class="quietAction">
+              <svg viewBox="0 0 24 24"><path d="m2 8 10-5 10 5v13h-4V10H6v11H2Zm4 6h12M6 18h12" /></svg>
+              В гараж
+            </button>
+            <button id="resume" class="mainAction">
+              <svg class="continueIcon" viewBox="0 0 24 24">
+                <path
+                  d="M6 4q0-2 2-.8l13 7.7q1.7 1.1 0 2.2L8 20.8Q6 22 6 20Z"
+                  stroke="none"
+                  fill="currentColor"
+                />
+              </svg>
+              <svg class="okIcon"><use href="#checkIcon" /></svg>
+              <span id="resumeText">Продолжить</span>
+            </button>
           </footer>
         </div>
       </section>
@@ -365,11 +633,13 @@
             <summary>Если соединение не установилось</summary>
             <p class="help">
               Оба откройте одну версию игры в Chrome или Edge, выберите одинаковый режим и обменяйтесь
-              новыми кодами. Для локальной сети проверьте, что устройства могут видеть друг друга.
-              Гостевой Wi-Fi может изолировать игроков. Если прямой связи нет, создайте LAN-комнату
-              в домашней сети, Radmin VPN или Tailscale. Организатору нужны LAN-архив и Node.js 20+.
-              Распакуйте архив, запустите Start-LAN.cmd на Windows или node server.cjs на macOS и
-              Linux. Выберите нужную сеть и откройте каждый свою ссылку. Коды не нужны.
+              новыми кодами. Если прямой связи нет, откройте
+              <a href="https://midnight-slide.hachir0.workers.dev/" target="_blank" rel="noopener noreferrer" class="green">онлайн-версию</a>
+              и выберите «С другом → Комната». Для этого режима VPN не нужен.
+              В локальной сети проверьте, что устройства видят друг друга. Гостевой Wi-Fi может
+              изолировать игроков. Для LAN-комнаты в домашней сети, Radmin VPN или Tailscale нужны
+              LAN-архив и Node.js 20+. Распакуйте архив, запустите Start-LAN.cmd на Windows или
+              node server.cjs на macOS и Linux. Выберите нужную сеть и откройте каждый свою ссылку.
             </p>
           </details>
         </div>

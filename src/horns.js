@@ -79,20 +79,16 @@ function playSignal(id, level = 1, pan = 0, preview = false) {
   );
   return duration;
 }
-function selectHorn(delta) {
-  horns[modelId] = (horns[modelId] + delta + hornLabels.length) % hornLabels.length;
-  storeSetting("horn" + slotKey(modelId), horns[modelId]);
-  refreshMenu();
+function selectHorn(index) {
+  horns[modelId] = index;
+  storeSetting("horn" + slotKey(modelId), index);
+  updateHorn();
   previewHorn();
 }
 function previewHorn() {
   initAudio();
   audio();
-  if (!sound || volume === 0) {
-    txt("hornName", "Звук выкл.");
-    setTimeout(() => txt("hornName", hornLabels[horns[modelId]]), 940);
-    return;
-  }
+  if (!sound || volume === 0) return;
   playSignal(horns[modelId], 0.84, 0, true);
 }
 function honk() {
