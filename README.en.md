@@ -63,6 +63,14 @@ Hold **W** for two seconds, turn left or right, and tap the handbrake for half a
 
 ## Two players
 
+### Online rooms
+
+Open the [online game](https://midnight-slide.hachir0.workers.dev/), choose **«С другом → Комната → Создать комнату»** and send the link privately to one friend. Your friend opens it and clicks **«Войти»**. Both players click **«Выехать»**. Press **G** to start a duel.
+
+The server relays game data over secure WebSockets. No VPN or port forwarding is needed. After a brief outage the game retries automatically. Restart interrupted duels. If the host closes the tab, create another room. Rooms share the [Workers Free daily quota](https://developers.cloudflare.com/durable-objects/platform/pricing/), which resets at 00:00 UTC.
+
+### Direct play on GitHub Pages and in the downloaded game
+
 1. Open the same game version and choose **«С другом»**. Both players select **«Интернет»** for internet play or **«Локальная сеть»** on the same local network.
 2. The host chooses **«Создать заезд»** and sends the invitation privately. The guest chooses **«Ввести код»**, pastes it, selects **«Создать ответ»** and sends back the reply.
 3. The host pastes the reply and clicks **«Подключиться»**. Both players select **«Выехать»**.
