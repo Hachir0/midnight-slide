@@ -29,12 +29,15 @@ function build() {
   const dist = path.join(root, "dist");
   fs.mkdirSync(dist, { recursive: true });
   const write = (file, contents) => fs.writeFileSync(path.join(dist, file), contents);
-  write("Midnight-Slide.html", bundle());
+  const html = bundle();
+  write("Midnight-Slide.html", html);
+  fs.mkdirSync(path.join(dist, "online"), { recursive: true });
+  write("online/index.html", html.replace('<html lang="ru">', '<html lang="ru" data-online>'));
   write("server.cjs", read("server/server.cjs"));
   write("Start-LAN.cmd", read("server/Start-LAN.cmd").replace(/\n/g, "\r\n"));
   write("ИНСТРУКЦИЯ.txt", read("docs/lan-ru.txt"));
   write("LICENSE", read("LICENSE"));
-  console.log("Built dist/Midnight-Slide.html and the LAN server.");
+  console.log("Built dist/Midnight-Slide.html, dist/online and the LAN server.");
 }
 
 module.exports = { bundle, build };
