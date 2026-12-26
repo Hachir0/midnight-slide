@@ -64,7 +64,7 @@ test("remote brake and reverse lamps follow the peer's own heading and clear on 
 
 function connectedPeer() {
   const ctx = vm.createContext({
-    car: { x: 0, z: 0 }, netUp: true, relay: false, mode: "play", txAt: 0, rxAt: 0,
+    car: { x: 0, z: 0 }, netUp: true, room: null, relay: false, mode: "play", txAt: 0, rxAt: 0,
     otherCar: null, peerModel: null, peerSkid: null, peerSmokeAt: 0, vehicleMesh() {},
     latest: { x: 0, z: 1, vx: 0, vz: 5, r: 0, yaw: 0, style: 0,
       pitch: 0, roll: 0, brake: 0, turn: 0, scrub: 0 },

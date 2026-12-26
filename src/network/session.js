@@ -55,19 +55,16 @@ function connectionUI() {
   $("duo").classList.toggle("live", netUp);
   $("directBox").hidden = relay || netUp;
   $("transport").hidden = !!flow;
-  $("setupButtons").hidden = !!flow;
   $("inWrap").hidden = !["offer", "join"].includes(flow);
   $("outWrap").hidden = !["offer", "answer"].includes(flow);
   $("cancelPair").hidden = !(flow || netUp || (relay && stream));
   $("cancelPair").textContent = netUp || stream ? "Отключиться" : "Начать заново";
   $("goPair").hidden = !netUp && !relay;
-  $("fallback").hidden = netUp || relay;
   $("goPair").textContent = relay && !stream ? "Войти в комнату" : "Выехать";
   $("protocol").textContent = lanOnly
     ? "В одной сети Wi-Fi или LAN обменяйтесь двумя кодами. Внешний сервер не используется."
     : "Оба откройте этот HTML. Создай заезд, передай код другу и вставь его ответ. Для прямой связи используется STUN Cloudflare. Коды могут содержать IP-адреса, отправляйте их только друг другу.";
-  $("wan").classList.toggle("selected", !lanOnly);
-  $("lan").classList.toggle("selected", lanOnly);
+  roomUI();
   $("inLabel").textContent =
     flow === "offer" ? "2   ·   Вставь ответ друга" : "Вставь приглашение друга";
   $("outLabel").textContent =
@@ -100,6 +97,7 @@ function networkReady() {
   if (mode === "play") info("Друг подключился");
 }
 function disconnect(msg = "") {
+  stopRoom();
   stopTabSignal();
   if (race?.duo || invite) endRace();
   netUp = false;
@@ -123,6 +121,7 @@ function disconnect(msg = "") {
   note(msg);
 }
 function chooseMethod(local) {
+  roomMode = false;
   lanOnly = local;
   note("");
   connectionUI();
@@ -410,6 +409,7 @@ function initNet() {
     }
   };
   window.addEventListener("pagehide", () => {
+    if (room) disconnect();
     stopTabSignal();
     stream?.close();
     pc?.close();
@@ -420,6 +420,7 @@ function initNet() {
       txAt = performance.now();
     }
   }, 1000);
+  initRooms();
   connectionUI();
   if (relay) beginRelay();
 }

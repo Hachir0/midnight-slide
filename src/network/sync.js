@@ -26,7 +26,10 @@ function sendState() {
     playing && performance.now() < hornUntil ? hornEvent : 0,
   ];
   let raw = JSON.stringify(values.map((n) => round(n * 1000) / 1000));
-  if (link?.readyState === "open" && link.bufferedAmount < 32768) link.send(raw);
+  if (room) {
+    const socket = room.socket;
+    if (socket?.readyState === WebSocket.OPEN && socket.bufferedAmount < 4096) socket.send(raw);
+  } else if (link?.readyState === "open" && link.bufferedAmount < 32768) link.send(raw);
   else if (stream && pending < 4) {
     pending++;
     fetch("state", { method: "POST", body: raw, cache: "no-store", signal: AbortSignal.timeout(2500) })
@@ -91,7 +94,7 @@ function receive(raw) {
   };
 }
 function updatePeer(dt, now) {
-  if (netUp && now - txAt >= (relay ? 48 : 32)) {
+  if (netUp && now - txAt >= (relay || room ? 48 : 32)) {
     txAt = now;
     sendState();
   }
@@ -157,7 +160,7 @@ function lobbyLabel() {
           round(hypot(otherCar.x - car.x, otherCar.z - car.z)) +
           " м    /    " +
           fmt(otherCar.score) +
-          " очк."
+          " очк." + (halfDelay > 0 ? " · " + round(halfDelay * 2) + " мс" : "")
         : lastPeerState
           ? "Ожидание данных…"
           : "●  Друг в гараже";

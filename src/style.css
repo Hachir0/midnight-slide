@@ -625,6 +625,7 @@ button:disabled {
   display: block;
   margin: 16px 0 8px;
 }
+.pairPanel input,
 textarea {
   font:
     13px/1.35 Consolas,
@@ -639,6 +640,23 @@ textarea {
   touch-action: pan-y;
   border-radius: 8px;
 }
+.pairPanel input {
+  min-width: 0;
+  height: 42px;
+}
+#roomCode {
+  font-size: 21px;
+  text-align: center;
+  color: var(--acid);
+  letter-spacing: 0.12em;
+}
+#copyRoom {
+  margin-top: 12px;
+}
+#joinRoom {
+  width: 35%;
+}
+.pairPanel input:focus,
 textarea:focus {
   outline: 1px solid #8cc4ff;
 }

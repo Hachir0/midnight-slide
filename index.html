@@ -314,8 +314,25 @@
           <h2>Играть вдвоём</h2>
           <div id="directBox">
             <div class="bar" id="transport">
+              <button id="rooms" hidden>Комната</button>
               <button id="wan" class="selected">Интернет</button>
               <button id="lan">Локальная сеть</button>
+            </div>
+            <div id="roomSetup" hidden>
+              <p class="help">Игра через интернет для двоих. Создай комнату и отправь другу ссылку.</p>
+              <button class="action" id="hostRoom">Создать комнату</button>
+              <label class="caption" for="joinCode">Есть приглашение?</label>
+              <div class="sideRow">
+                <input id="joinCode" placeholder="Код или ссылка" maxlength="240" spellcheck="false" autocomplete="off" />
+                <button class="secondary" id="joinRoom">Войти</button>
+              </div>
+            </div>
+            <div id="roomShare" hidden>
+              <label class="caption" for="roomCode">Код комнаты</label>
+              <input readonly id="roomCode" />
+              <label class="caption" for="roomLink">Ссылка для друга</label>
+              <input readonly id="roomLink" />
+              <button class="action" id="copyRoom">Копировать ссылку</button>
             </div>
             <p class="help" id="protocol"></p>
             <div id="setupButtons" class="sideRow">
@@ -411,6 +428,7 @@
     <script src="src/graphics/frame.js"></script>
     <script src="src/graphics/particles.js"></script>
     <script src="src/network/session.js"></script>
+    <script src="src/network/rooms.js"></script>
     <script src="src/network/sync.js"></script>
     <script src="src/navigation.js"></script>
     <script src="src/audio.js"></script>
